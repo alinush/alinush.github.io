@@ -314,6 +314,19 @@ Our approach is to extend SLIP-0010 in a (quasi-)compliant manner, where the so-
 This is safe since the chain code's only purpose in BIP-32 is to protect the node's descendants, in case the node's private key leaks but its chain code does not.
 So the chain code can be partly revealed, as long as enough of it stays secret.
 
+Specifically, AIP-137[^aip-137-key-derivation] derives the SLH-DSA private key at a path $m / i_1' / \cdots / i_d'$ as follows, where the changes from SLIP-0010's Ed25519 derivation are in boxes:
+
+ 1. $(\k_0, c_0) \leftarrow \hmac(\magentabox{\texttt{"SLH-DSA-SHA2-128s seed"}}, \mathsf{seed})$
+ 1. For $j = 1, \ldots, d$: $(\k_j, c_j) \leftarrow \ckdPrivHardEd(\k_{j-1}, c_{j-1}, i_j + 2^{31})$ (see [here](#ckd-priv-hard-ed))
+ 1. $\magentabox{\mathsf{SK.seed} \concat \mathsf{SK.prf} \leftarrow \k_d}$
+ 1. $\magentabox{\mathsf{PK.seed} \leftarrow \text{the first 16 bytes of}\ c_d}$
+ 1. Return the 48-byte SLH-DSA private key $(\mathsf{SK.seed}, \mathsf{SK.prf}, \mathsf{PK.seed})$.
+
+{: .smallnote}
+Each of the three seeds is 16 bytes.
+From them, SLH-DSA's key generation computes a 16-byte $\mathsf{PK.root}$, and the 32-byte public key is $(\mathsf{PK.seed}, \mathsf{PK.root})$[^slh-dsa].
+Note that the full 32-byte chain codes are still used for derivation: e.g., the children of the node at $m / i_1' / \cdots / i_d'$ are derived from all of $c_d$.
+
 <!--
 
 Initially I wrote:
