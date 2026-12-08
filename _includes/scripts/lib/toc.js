@@ -41,17 +41,49 @@
         $activeLast && $activeLast.removeClass('active');
         ($activeLast = $activeCur).addClass('active');
       }
+      // Returns a heading's text with its math as the original $...$ TeX source,
+      // regardless of whether MathJax has already typeset the heading. (If it
+      // has, $(heading).text() would return the rendered glyphs instead, e.g.,
+      // "ckdPrivbip-32nonHard(...)", and the TOC could no longer re-typeset it.)
+      function headingSource(heading) {
+        var doc = window.MathJax && MathJax.startup && MathJax.startup.document;
+        var items = (doc && doc.getMathItemsWithin) ? doc.getMathItemsWithin(heading) : [];
+        if (!items || items.length === 0) {
+          return $(heading).text();
+        }
+        var src = '';
+        (function walk(node) {
+          for (var child = node.firstChild; child; child = child.nextSibling) {
+            if (child.nodeType === 3) {
+              src += child.nodeValue;
+            } else if (child.nodeName.toLowerCase() === 'mjx-container') {
+              for (var i = 0; i < items.length; i++) {
+                if (items[i].typesetRoot === child) {
+                  src += items[i].display ? '$$' + items[i].math + '$$' : '$' + items[i].math + '$';
+                  break;
+                }
+              }
+            } else if (child.nodeType === 1) {
+              walk(child);
+            }
+          }
+        })(heading);
+        return src;
+      }
       function render() {
         if(!hasRendered) {
           $root.append($tocUl);
           $headings.each(function() {
             var $this = $(this);
-            var headingText = $this.text();
+            var headingText = headingSource(this);
             var $a = $('<a></a>').text(headingText).attr('href', '#' + $this.prop('id'));
             // Store original text (with $...$ delimiters) so we can re-typeset
             // after MathJax learns per-page \def macros from the article body.
             if (headingText.indexOf('$') >= 0) {
               $a.data('mathSrc', headingText);
+              // Keep MathJax's initial pass away from this raw $...$ source: it may
+              // run before the per-page \def macros are known, rendering errors.
+              $a.addClass('tex2jax_ignore');
             }
             $tocUl.append($('<li></li>').addClass('toc-' + $this.prop('tagName').toLowerCase())
               .append($a));
@@ -60,19 +92,30 @@
           // After MathJax finishes its initial pass (which learns per-page
           // \def macros from the article body), re-render TOC entries with
           // the original $...$ source and typeset them properly.
-          if (window.mathJaxDone) {
-            window.mathJaxDone.then(function() {
-              // Restore original heading LaTeX source and typeset
-              $tocLi.each(function() {
-                var $a = $(this).find('a');
-                var src = $a.data('mathSrc');
-                if (src) {
-                  MathJax.typesetClear([$a[0]]);
-                  $a.text(src);
-                  MathJax.typesetPromise([$a[0]]);
-                }
-              });
+          // NOTE: window.mathJaxDone is created by markdown-enhancements/mathjax.html,
+          // which is included *after* this script. So, when jQuery is cached (e.g.,
+          // on a page refresh), we can get here before it exists: in that case, wait
+          // until the page is parsed, by which point it must exist (if MathJax is on).
+          var retypesetToc = function() {
+            // Restore original heading LaTeX source and typeset
+            $tocLi.each(function() {
+              var $a = $(this).find('a');
+              var src = $a.data('mathSrc');
+              if (src) {
+                MathJax.typesetClear([$a[0]]);
+                $a.removeClass('tex2jax_ignore');
+                $a.text(src);
+                MathJax.typesetPromise([$a[0]]);
+              }
             });
+          };
+          var whenMathJaxDone = function() {
+            window.mathJaxDone && window.mathJaxDone.then(retypesetToc);
+          };
+          if (window.mathJaxDone || document.readyState !== 'loading') {
+            whenMathJaxDone();
+          } else {
+            document.addEventListener('DOMContentLoaded', whenMathJaxDone);
           }
           $tocUl.on('click', 'a', function(e) {
             e.preventDefault();

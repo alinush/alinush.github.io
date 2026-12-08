@@ -44,7 +44,6 @@
   }
   blockquote {
     padding-left: map-get($spacers, 3);
-    font-size: map-get($base, font-size-sm);
     color: $text-color-l;
     @include split-line(left, 4px, $border-color);
     p {
