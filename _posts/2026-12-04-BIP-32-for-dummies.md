@@ -395,6 +395,93 @@ What an attacker can do depends on what it knows:
 | only $\k$ | spend from the node's own key pair, but not derive its children's keys, which requires $c$ |
 | the root's $(\k_0, c_0)$ | derive every key pair in the tree, but still not recover the _seed_: since $(\k_0, c_0) = \hmac(\texttt{"Bitcoin seed"}, \mathsf{seed})$, that would require inverting HMAC-SHA512 |
 
+<!--
+
+## What other blockchains propose for hash-based HD wallets (research notes, December 2026)
+
+Everything below is a draft, except AIP-137, which is Accepted.
+All proposals agree that hash-based keys get no non-hardened (xpub-style) derivation.
+They follow three approaches:
+
+ 1. A hardened-only SLIP-0010 tree with a custom root string: Aptos's AIP-137 and Ethereum's ERC-8517 (validator keys).
+ 2. No tree at all: each key is one HKDF call from the BIP-39 seed, labelled by account and key type: Ethereum's ERC-8499 (account keys).
+ 3. Bitcoin has no hash-based HD standard yet.
+    One draft adds SLH-DSA seeds alongside the secp256k1 key in a hybrid extended key.
+    The newest upgrade design keeps P-521 specifically so that xpubs keep working.
+
+### The proposals
+
+ - **Aptos AIP-137** (accounts; Accepted).
+   SLIP-0010 hardened tree with root HMAC-SHA512("SLH-DSA-SHA2-128s seed", seed).
+   SK.seed and SK.prf are the two halves of the final key k_d.
+   PK.seed is the first 16 bytes of the final chain code c_d.
+ - **Ethereum ERC-8517** (validators, leanXMSS; Draft, created 2026-11-24, by Manu Nalepa).
+   SLIP-0010 hardened tree with root HMAC-SHA512("Ethereum PQ seed", seed); the spec explicitly calls it "the hardened derivation of SLIP-0010".
+   Path: m/5326'/3600'/chain_id'/role'/account'.
+   xmss_seed = HKDF-Expand-SHA256(account_seed, "leanXMSS key", 32), where account_seed is the account node's 32-byte key; vrf_seed is derived the same way with "VRF key".
+   So, unlike AIP-137, the final chain code is discarded and everything is expanded from the key.
+   The separate chain_id and role levels exist because stateful leanXMSS leaves must never be reused.
+   Replaces ERC-2333/2334 for PQ secrets (dropping their Lamport step).
+   Related: EIP-8310 (keystore for stateful XMSS keys) and ERC-8519 (keystore for account seeds).
+ - **Ethereum ERC-8499** (accounts, all 12 SLH-DSA parameter sets; Draft, created 2026-11-13, by Johann Barbie).
+   Flat: no tree, no chain codes.
+   R = HKDF-Extract(salt = "HBKD/v1", IKM = BIP-39 seed), with SHA-512.
+   For a stateless key: seed = HKDF-Expand(R, 0x01 | be32(account) | be16(L) | len8(t) | t, L), where t is a type string like "SLH-DSA-SHA2-128s" and L = 3n.
+   Then SK.seed = seed[0:n], SK.prf = seed[n:2n] and PK.seed = seed[2n:3n].
+   Purpose byte 0x02 is for stateful keys (with a context and a random instance) and 0x03 is for application secrets.
+   It forbids BIP-32: "A wallet MUST NOT derive any value of this ERC through BIP-32 or any other step that involves elliptic-curve arithmetic."
+   Rationale: "hash-based keys should not depend on any value that such a key can reveal" and "hardened derivation protects against classical leaks, not quantum ones."
+ - **Bitcoin, conduition's PQ HD wallet draft** (pre-BIP, March 2026; builds on BIP-360's P2MR, with SchnorrSpend(P) and SlhDsaSpend(S, K) leaves).
+   Hybrid extended key: depth, fingerprint, index, a 16-byte chain code, a secp256k1 key ec_sk, and SLH-DSA-SHA2-128s seeds slh_sk_seed and slh_pk_seed (16 bytes each), plus an optional slh_pk_root.
+   Root: h1 = HMAC-SHA512(master_seed, 0x01) and h2 = HMAC-SHA512(master_seed, 0x02); ec_sk = h1[:32] mod n, chain code = h1[32:48], slh_sk_seed = h2[:16], slh_pk_seed = h2[16:32].
+   Hardened child: prk = HMAC(parent chain code, 0x00 | ec_sk | slh_sk_seed | slh_pk_seed); h1 = HMAC(prk, be(i) | 0x01); h2 = HMAC(prk, be(i) | 0x02).
+   The child's ec_sk is the parent's plus h1[:32] mod n, its chain code is the parent's XOR h1[32:48], and its SLH-DSA seeds are the parent's XORed with h2.
+   Non-hardened child: prk = HMAC(parent chain code, ec_pk | slh_pk_seed | slh_pk_root); the child inherits the parent's SLH-DSA key unchanged, and a per-address nonce K = HMAC(chain code, P | S)[:16] keeps addresses unlinkable.
+   SK.prf is optional, set to TaggedHash("SLH-DSA/sk_prf", sk_seed | pk_seed)[:16].
+ - **Bitcoin SHRINCS draft BIP** (by conduition, Ethan Heilman, Mikhail Kudinov, Oleksandr Kurbatov, Jonas Nick and remix7531).
+   Does not specify HD derivation.
+   Key generation starts from "a 48-byte random seed", split into sk_seed, sk_prf and pk_seed, the same layout as SLH-DSA.
+ - **Bitcoin, "Design for a Bitcoin cryptography upgrade"** (Delving Bitcoin, 2026-12-07; posted by AntoineP on behalf of Andrew, Cory, Greg, Jonas, Matt, Michael, Murch, Pieter and Tim).
+   P2MR with a mandatory SHRINCS spending path, plus P-521 leaves; secp256k1 is excluded.
+   P-521 is kept specifically so that BIP-32 xpubs keep working; how SHRINCS keys are derived in an HD wallet is not specified.
+   In the replies, roasbeef notes that porting BIP-32 to P-521 needs more output than HMAC-SHA512's 32-byte halves, and warns about bias.
+ - **Kudinov and Nick, "Hash-based Signature Schemes for Bitcoin"** (ePrint 2025/2203): per their mailing-list post, "The public child key derivation does not seem to be efficiently achievable. The hardened derivation is naturally possible for hash-based schemes."
+
+### What matters for AIP-137
+
+ - ERC-8517 is nearly the same tree as AIP-137, but it discards the final chain code rather than publishing half of it as PK.seed.
+   As far as I found, AIP-137 is the only proposal that partly reveals a chain code.
+ - ERC-8499's objection is to deriving post-quantum keys from nodes of an existing elliptic-curve tree.
+   AIP-137 does not do that: its tree has its own root string and does no curve arithmetic, so breaking the curve keys derived from the same seed reveals nothing about it.
+   Its only partial reveal is PK.seed, which the SLH-DSA observation section argues is safe.
+ - The mnemonic bounds the quantum security of every proposal here, including AIP-137.
+   ERC-8517 points out that each published signature lets an attacker check a guessed mnemonic.
+   Under Grover's algorithm, a 12-word mnemonic (128 bits) gives only about 64 bits of quantum security, and 24 words give about 128 bits; ERC-8517 recommends 24 words.
+
+### Not verified
+
+ - The Kudinov and Nick PDF returned 403, so the quote above is from their mailing-list post, not the paper.
+ - The Lattice HD Wallets paper (ePrint 2026/380) claims ML-DSA hardened-only derivation plus full BIP-32-style public derivation via Raccoon-G; I did not check this.
+   (ML-DSA is lattice-based, not hash-based, but it is the main proposed route to getting xpubs back.)
+ - Chains other than Bitcoin and Ethereum were not surveyed.
+
+### Sources
+
+ - AIP-137: https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md
+ - ERC-8499, Hash-Based Key Derivation from BIP-39: https://eips.ethereum.org/EIPS/eip-8499
+ - ERC-8517, Post-Quantum Validator Seed Derivation: https://eips.ethereum.org/EIPS/eip-8517
+ - EIP-8310, Post-Quantum Keystore for Stateful Keys: https://eips.ethereum.org/EIPS/eip-8310
+ - conduition's draft BIP: https://hackmd.io/@conduition/HkyM7uJtZg
+ - bitcoindev, "Post Quantum HD Wallets with fallback SPHINCS keys": https://groups.google.com/g/bitcoindev/c/5tLKm8RsrZ0
+ - SHRINCS draft BIP: https://github.com/SHRINCS/shrincs-bip/blob/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8/SHRINCS.md
+ - Delving Bitcoin, "Design for a Bitcoin cryptography upgrade": https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338
+ - bitcoindev, "Hash-Based Signatures for Bitcoin's Post-Quantum Future": https://groups.google.com/g/bitcoindev/c/gOfL5ag_bDU
+ - Kudinov and Nick, ePrint 2025/2203: https://eprint.iacr.org/2025/2203
+ - Lattice HD Wallets, ePrint 2026/380: https://eprint.iacr.org/2026/380
+ - Roasbeef's Bitcoin post-quantum work tracker: https://gist.github.com/Roasbeef/563f173fe44e2005e003a082716e586f
+
+-->
+
 ## Acknowledgements
 
 Thank you to my friend Claude, from our (fre?)enemies at Anthropic, for helping me edit this post, although I wonder whether any time was saved in the process.
