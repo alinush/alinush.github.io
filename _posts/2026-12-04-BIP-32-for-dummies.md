@@ -75,6 +75,7 @@ The **root node**, denoted by $\term{m}$, stores $(\k_0, c_0)$, derived from the
 A node is identified by its **derivation path**[^originates-in-bip-83-and-earlier] from the root:
 
 $$\text{path} = m / i_1^{[\prime]} / \cdots / i_d^{[\prime]},\ \text{where}\ i_j \in [0,2^{31}),\forall j$$
+{: #derivation-path}
 
 Each component picks a child of the node identified by the path so far: $i_j$ picks the {{nonhard}} child at index $i_j$, while $i_j'$ picks the {{hard}} child at index $i_j + 2^{31}$.
 
@@ -220,10 +221,11 @@ In {{hard}} derivation, $L_i$ depends on the secret $\k_\mathsf{parent}$: this p
 ### $$\mathsf{bip32derive}(\mathsf{seed}, \text{path}) \rightarrow (\k_d, c_d)$$
 {: #bip32derive}
 
-1. $(\k_0, c_0) \leftarrow \hmac(\texttt{"Bitcoin seed"}, \mathsf{seed})$
-2. For $j = 1, \ldots, d$:
+1. Parse $\text{path}$ as $m / i_1^{[\prime]} / \cdots / i_d^{[\prime]}$, where $i_j \in [0,2^{31})$ (see [above](#derivation-path))
+2. $(\k_0, c_0) \leftarrow \hmac(\texttt{"Bitcoin seed"}, \mathsf{seed})$
+3. For $j = 1, \ldots, d$:
 $$(\k_j, c_j) \leftarrow \begin{cases} \ckdPrivHard(\k_{j-1}, c_{j-1}, i_j + 2^{31}) & \text{if the } j\text{th component is } i_j' \text{ (i.e., hardened)} \\ \ckdPrivNonHard(\k_{j-1}, c_{j-1}, i_j) & \text{if the } j\text{th component is } i_j \text{ (i.e., non-hardened)} \end{cases}$$
-3. Return $(\k_d, c_d)$.
+4. Return $(\k_d, c_d)$.
 
 ## SLIP-0010 key tree
 
