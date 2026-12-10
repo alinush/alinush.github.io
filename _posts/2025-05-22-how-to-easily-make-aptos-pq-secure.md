@@ -256,7 +256,21 @@ Such an account stays secure as long as **either** scheme is unbroken.
 
 **Our goal:** the user must _always_ be able to recover the rotated account, including its confidential asset decryption key (DK)[^cfas], from whatever they backed up: either their mnemonic or just their Ed25519 private key.
 
-For now, we do not handle keyless accounts, Ed25519 hardware wallet accounts (Ledger, Keystone) or ECDSA-over-secp256k1 accounts here.
+This appendix focuses on Ed25519 accounts whose private key Petra holds.
+Other account types could be supported as follows:
+ - **Plan for ECDSA-over-secp256k1 accounts:** Their private keys are **not** post-quantum-safe (a quantum adversary can recover them from the public key), so we cannot derive the SLH-DSA key from them.
+   Instead, Petra would:
+    1. Make it clear to the user that they must write down a **new** mnemonic, and that their old ECDSA private key will become useless.
+    2. Derive an Ed25519 private key from this new mnemonic and rotate the account to a 2-out-of-2 Ed25519 and SLH-DSA account, as described below.
+ - **Plan for Ed25519 hardware wallet accounts (Ledger, Keystone):** The Ed25519 private key never leaves the device, so the device itself must derive the SLH-DSA key and produce SLH-DSA signatures.
+   So, we would upgrade the Aptos app on the hardware wallet (e.g., Ledger's) to do what this appendix describes.
+ - **Plan for keyless accounts:** Petra would first make sure the account has an Ed25519 backup key; if it does not, Petra would ask the user to install one, by writing down a new mnemonic.
+   Then, Petra would ask the user to enter that mnemonic, derive the backup Ed25519 private key from it and rotate the account to a 2-out-of-2 Ed25519 and SLH-DSA account, as described below.
+    - If confidential assets are enabled, the account's DK was derived from the keyless pepper (and is encrypted on-chain under the backup key[^cfas]).
+      As part of the rotation, Petra would also rotate the DK to the one derived from the backup Ed25519 key, [as for Ed25519 accounts](#keep-ed25519-keep-dk), so that the rotated account is indistinguishable from a rotated Ed25519 account and recovery only has to handle one kind of DK.
+       - However, rotating the DK prevents Petra from decrypting the account's old confidential transaction history, which was encrypted under the old DK's encryption key.
+         To still show it, Petra must keep using the old DK, recovering it from its on-chain encryption under the backup key.
+         If the keyless account had no Ed25519 backup key before this plan, Petra must make sure this on-chain backup of the old DK is created when the backup key is installed.
 
 ### Petra account types
 

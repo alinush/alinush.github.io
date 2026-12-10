@@ -1,0 +1,7 @@
+@misc{WPTZ26,
+ author = {Zhongjing Wei and Charalampos Papamanthou and Alin Tomescu and Yupeng Zhang},
+ howpublished = {Cryptology {ePrint} Archive, Paper 2026/3160},
+ title = {{Loki: Updatable Anonymous Credentials from Dynamic zkSNARKs}},
+ url = {https://eprint.iacr.org/2026/3160},
+ year = {2026}
+}
