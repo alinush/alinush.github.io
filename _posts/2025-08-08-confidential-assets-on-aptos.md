@@ -379,14 +379,17 @@ Because we can nonetheless achieve competitively-small TXN sizes and cheap verif
 ## Integration with Petra
 
 ### Ed25519-only accounts without key rotation
+{: #ed25519-dk-derivation}
 
-The current plan is to support confidential assets for Ed25519 accounts in Petra by having them derive their decryption key via deterministic signing of the following 32-byte message:
+Petra supports confidential assets for Ed25519 accounts by having them derive their decryption key (DK) via deterministic signing of a fixed, network-specific 32-byte message.
 
-```
-signing_message = sha3_256("APTOS_CONFIDENTIAL_ASSETS::DK_DERIVATION::" || chain_name)
-```
-
-where `chain_name` can be either `testnet`, `devnet` or `mainnet`.
+Specifically, let $\vec{k}$ denote the account's 32-byte [Ed25519](/schnorr#eddsa-and-ed25519-formulation) private key, let $\ell$ denote the prime order of the Ed25519 group and let $\mathsf{LE}(b)$ denote the integer whose little-endian encoding is the byte string $b$.
+Then, the Aptos TypeScript SDK derives the DK as follows:
+ 1. $\mathsf{prefix} \gets$ `"APTOS_CONFIDENTIAL_ASSETS::DK_DERIVATION::"`
+ 1. $m \gets \mathsf{SHA3\text{-}256}(\mathsf{prefix} \concat \mathsf{network})$, where $\mathsf{network}$ is the network's name (e.g., `"mainnet"`, `"testnet"` or `"devnet"`) ([code](https://github.com/aptos-labs/aptos-ts-sdk/blob/05d20b124c4bbcc124010f84baf849ba8099d30e/packages/confidential-asset/src/crypto/twistedEd25519.ts#L197-L199))
+ 1. $\sigma \gets \mathsf{Ed25519.Sign}(\vec{k}, m)$ (64 bytes; deterministic, since Ed25519 derives its nonce from $\vec{k}$ and $m$)
+ 1. $\dk \gets \mathsf{LE}(\sigma) \bmod \ell$ (i.e., the 64-byte signature $\sigma$ is reduced as is, **without** first hashing it[^dk-no-hash]) ([code](https://github.com/aptos-labs/aptos-ts-sdk/blob/05d20b124c4bbcc124010f84baf849ba8099d30e/packages/confidential-asset/src/crypto/twistedEd25519.ts#L201-L207))
+ 1. Return $\dk$, encoded as 32 little-endian bytes.
 
 {: .warning}
 This **assumes** no key rotation in Petra.
@@ -774,6 +777,8 @@ Annoying.
 ## References
 
 For cited works, see below 👇👇
+
+[^dk-no-hash]: It is unfortunate that the SDK does not hash $\sigma$ first, e.g., $\dk = \mathsf{LE}(\mathsf{SHA2\text{-}512}(\mathsf{dst} \concat \sigma)) \bmod \ell$ for some domain separator $\mathsf{dst}$, as it does when deriving the DK of [keyless accounts](#supporting-keyless-confidential-accounts) from their pepper base ([code](https://github.com/aptos-labs/aptos-ts-sdk/blob/05d20b124c4bbcc124010f84baf849ba8099d30e/packages/confidential-asset/src/crypto/twistedEd25519.ts#L240-L254)). I am not aware of an attack. Recall that $\sigma$ consists of the 32-byte encoding of the nonce point $R$ followed by the 32-byte encoding of the scalar $s$. Note that $\mathsf{LE}(\sigma) = \mathsf{LE}(R) + 2^{256} \cdot \mathsf{LE}(s)$. Now, $s$ is pseudorandom modulo $\ell$, and multiplying by $2^{256}$ merely permutes $\Z_\ell$, since $2^{256}$ is invertible modulo $\ell$. So, $\dk$ should look uniform modulo $\ell$. However, this is only a heuristic, since $s$ and $R$ are not independent: $s = r + H(R, \pk, m) \cdot a$, where $R = g^r$. In contrast, hashing would have made this a straightforward random oracle argument. Changing it now would change the DK of every existing user and thus require a migration.
 
 [^hm]: I wonder if this is generally true...
 

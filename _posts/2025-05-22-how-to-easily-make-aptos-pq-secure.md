@@ -26,6 +26,8 @@ permalink: post-quantum-aptos
 
 <!-- Here you can define LaTeX macros -->
 <div style="display: none;">$
+\def\hkdf{\mathsf{HKDF\text{-}SHA512}}
+\def\edsk{\vec{k}}
 $</div> <!-- $ -->
 
 I tend to get the _"Is Aptos post-quantum (PQ) secure?"_ or _"Can Aptos be made PQ-secure?"_ questions very often.
@@ -247,6 +249,129 @@ Thanks to [Dan Boneh](https://crypto.stanford.edu/~dabo/) for encouraging me to 
 
 Your thoughts or comments are welcome on this thread[^discussion-thread].
 
+## Appendix: Rotating Petra accounts to 2-out-of-2 PQ accounts
+
+We want to let [Petra](https://petra.app) users rotate an existing Ed25519 account to a **2-out-of-2 hybrid account**: a MultiKey account whose transactions need both an Ed25519 signature and an SLH-DSA-SHA2-128s signature[^aip-137].
+Such an account stays secure as long as **either** scheme is unbroken.
+
+**Our goal:** the user must _always_ be able to recover the rotated account, including its confidential asset decryption key (DK)[^cfas], from whatever they backed up: either their mnemonic or just their Ed25519 private key.
+
+For now, we do not handle keyless accounts, Ed25519 hardware wallet accounts (Ledger, Keystone) or ECDSA-over-secp256k1 accounts here.
+
+### Petra account types
+
+Reading Petra's source code, these are the kinds of accounts it supports today:
+ - **Ed25519, legacy encoding** (`local`): stores the 32-byte private key and, if it was created from or imported via a mnemonic, the mnemonic.
+ - **Ed25519, `SingleKey` encoding** (`singlekey`): same secrets, but a different authentication key (and therefore a different address) for the same private key.
+ - **secp256k1** (`secp256k1` or `singlekey`): only imported from AIP-80 private keys; never derived from a mnemonic.
+ - **Keyless** (`keyless`), and keyless with an Ed25519 backup key, which is a 1-out-of-2 MultiKey (`multikey`).
+ - **Hardware wallets**: Ledger (`ledger`) and Keystone (`keystone`, browser extension only).
+ - **Watch-only** (`watch`): just an address, no secrets.
+
+Both Ed25519 encodings are backed by the same 32-byte private key, so everything below applies to both.
+
+A few other facts about Petra matter for recovery:
+ 1. Petra derives at most one Ed25519 account per mnemonic, at the SLIP-0010[^slip-0010] path `m/44'/637'/0'/0'/0'`.
+ 2. An old Petra storage migration **deleted** the mnemonic from every Ed25519 account, so some users have only their private key.
+    This was deliberate: a mnemonic should live in the user's head (or on paper), not on disk, where it can leak.
+ 3. Users can export their Ed25519 private key, so even users who were created from a mnemonic may have backed up only the private key.
+
+### Derive the SLH-DSA key from the Ed25519 private key
+{: #derive-slh-dsa-from-ed25519}
+
+Let $\edsk \in \\{0,1\\}^{256}$ denote the 32-byte Ed25519 private key.
+Recall that Ed25519 never uses $\edsk$ directly: it hashes it and derives the secret scalar $a$ from the hash[^ed25519].
+A quantum adversary can recover $a$ from the public key $g^a$, but it **cannot** recover $\edsk$, since that would mean inverting SHA2-512.
+In other words, $\edsk$ is a **post-quantum-safe secret**, even though Ed25519 itself is not PQ-secure.
+
+Therefore, we can safely derive the account's SLH-DSA private key from $\edsk$, with proper domain separation, using HKDF-SHA512[^hkdf]:
+ 1. $\mathsf{salt} \gets$ `"aptos-slh-dsa-sha2-128s-v1"`
+ 1. $\mathsf{info} \gets$ `"SLH-DSA-SHA2-128s private key from Ed25519 private key"`
+ 1. $h \gets \hkdf(\edsk, \mathsf{salt}, \mathsf{info}, 48)$ (i.e., ask for exactly 48 bytes of output)
+ 1. $\mathsf{SK.seed} \gets h[0..16)$ (i.e., bytes $0, 1, \ldots, 15$ of $h$)
+ 1. $\mathsf{SK.prf} \gets h[16..32)$
+ 1. $\mathsf{PK.seed} \gets h[32..48)$
+ 1. Return the 48-byte SLH-DSA private key $(\mathsf{SK.seed}, \mathsf{SK.prf}, \mathsf{PK.seed})$.
+
+Why HKDF-SHA512?
+ 1. It outputs exactly the 48 bytes we need, so nothing is discarded.
+ 1. Petra already derives another key from $\edsk$ via HKDF-SHA512: the symmetric key used to [encrypt the confidential asset DK](/confidential-assets#ind-cca-symmetric-encryption-scheme) of keyless accounts with an Ed25519 backup key.
+    That derivation uses $\mathsf{salt} =$ `"aptos-ca-aead-v1"` and $\mathsf{info} =$ `"confidential assets DK encryption under Ed25519"`.
+    Using HKDF here too, with a different $\mathsf{salt}$ and $\mathsf{info}$, keeps the two derived keys clearly independent.
+ 1. It is a standardized KDF with separate $\mathsf{salt}$ and $\mathsf{info}$ inputs, which makes it easier to specify and review.
+ 1. It is already available to Petra via the `@noble/hashes` dependency of the Aptos TypeScript SDK.
+
+Why this, rather than deriving the SLH-DSA key from the mnemonic, as AIP-137 does[^aip-137]?
+Because every Ed25519 account has $\edsk$, but not every one has a mnemonic (see above).
+Deriving from $\edsk$ gives a single recovery path that always works: **mnemonic $\Rightarrow \edsk \Rightarrow$ SLH-DSA key**.
+In contrast, deriving from the mnemonic when we have it and from $\edsk$ otherwise would force a recovering wallet to try several derivations to figure out which one the account used.
+
+This does not weaken the hybrid account:
+ - A quantum adversary breaking Ed25519 learns $a$, but not $\edsk$, and so learns nothing about the SLH-DSA key.
+ - An adversary breaking SLH-DSA learns the SLH-DSA key, but, since $\hkdf$ is one-way, learns nothing about $\edsk$ and thus nothing about $a$.
+ - An adversary who steals $\edsk$ gets both keys, but the same is true of a mnemonic from which both keys are derived.
+
+{: .todo}
+Should newly-created 2-out-of-2 accounts (i.e., not rotated ones) also derive their SLH-DSA key from $\edsk$, rather than from the mnemonic via AIP-137?
+That would make a 2-out-of-2 account recoverable from just its Ed25519 private key, regardless of how it was created.
+
+### Keep the Ed25519 key, and the DK comes for free
+{: #keep-ed25519-keep-dk}
+
+The 2-out-of-2 account should reuse the account's **existing** Ed25519 key, rather than a fresh one.
+
+This matters for confidential assets: Petra derives an Ed25519 account's DK by deterministically signing a fixed, network-specific message with $\edsk$ (see [how Ed25519 accounts derive their DK](/confidential-assets#ed25519-dk-derivation)).
+Since $\edsk$ remains in use after the rotation, the user can always re-derive the **same** DK.
+No DK rotation, no on-chain DK backup and no re-encryption of the confidential balance are needed.
+
+{: .warning}
+Petra does not expose key rotation today.
+However, its browser extension still contains an older rotation flow, unreachable from its UI, which rotates to a **fresh** Ed25519 key derived from a new mnemonic.
+Reviving that flow as is would lose the DK of accounts with confidential assets enabled.
+
+### The state machine
+
+Every state below is **recoverable from $\edsk$**, and thus also from the mnemonic, if the user has one (via SLIP-0010).
+Once confidential assets are enabled, the DK is recoverable too, by signing the DK derivation message with $\edsk$.
+
+```mermaid
+graph TB;
+    classDef noConf fill:#d4edda,stroke:#28a745;
+    classDef withConf fill:#e6ccb3,stroke:#8b4513;
+
+    A["<u>1-out-of-1</u>: Ed25519<br/>(_no_ confidentiality)"]:::noConf
+    B["<u>1-out-of-1</u>: Ed25519<br/>(confidential **with** DK from Ed25519 signature)"]:::withConf
+    C["<u>2-out-of-2</u>: Ed25519 **and** SLH-DSA derived from Ed25519 SK<br/>(_no_ confidentiality)"]:::noConf
+    D["<u>2-out-of-2</u>: Ed25519 **and** SLH-DSA derived from Ed25519 SK<br/>(confidential **with** DK from Ed25519 signature)"]:::withConf
+
+    A-- enable confidentiality (<code>register_ek</code>) -->B
+    A-- rotate to 2-out-of-2 -->C
+    B-- rotate to 2-out-of-2<br/>(DK unchanged) -->D
+    C-- enable confidentiality<br/>(sign with Ed25519 half) -->D
+    linkStyle 0,3 stroke:#FF9800,stroke-width:2px
+    linkStyle 1,2 stroke:#9C27B0,stroke-width:2px
+```
+
+{: .warning}
+Rotating to a 2-out-of-2 account whose SLH-DSA key is **not** derived from $\edsk$ (e.g., derived from the mnemonic via AIP-137, or sampled randomly) is forbidden.
+Such an account would no longer be recoverable from $\edsk$ alone: a user who backed up only their Ed25519 private key would lose access to it.
+
+To recover any of the states above, given $\edsk$ (or a mnemonic, from which Petra derives $\edsk$):
+ 1. Derive the Ed25519 public key and, [as above](#derive-slh-dsa-from-ed25519), the SLH-DSA key pair.
+ 2. Find the account's address: look up accounts whose key is either the Ed25519 public key on its own (1-out-of-1 states) or the 2-out-of-2 MultiKey of both public keys (2-out-of-2 states).
+ 3. If the account has confidential assets enabled, re-derive the DK by signing the DK derivation message with $\edsk$.
+
+### What Petra's current code must change
+
+ 1. **Account discovery must accept 2-out-of-2 accounts.** Step 2 of the recovery procedure above must find the account from its 2-out-of-2 MultiKey.
+    Petra's import code already looks up accounts by public key, but it currently errors out on any MultiKey account that requires more than one signature.
+ 1. **The rotation can be done via `rotate_authentication_key_from_public_key`.** Petra can rotate the account to its 2-out-of-2 MultiKey by calling the [`0x1::account::rotate_authentication_key_from_public_key`](https://github.com/aptos-labs/aptos-core/blob/5c5e032488924df64e441612df7560dad77b129f/aptos-move/framework/aptos-framework/sources/account/account.move#L483-L511) entry function with the MultiKey scheme (`rotateAuthKeyUnverified` in the TypeScript SDK).
+ 1. **DK derivation must sign with the Ed25519 key directly.** The DK is derived from an Ed25519 signature under $\edsk$, but Petra obtains that signature by asking the account's signer to sign the DK derivation message, and then parses the result as an Ed25519 signature.
+    For a 2-out-of-2 account, the account's signer returns a MultiKey signature instead, which the TypeScript SDK refuses to parse as a (64-byte) Ed25519 signature, so DK derivation would throw.
+    Petra must instead sign the DK derivation message with the account's Ed25519 key directly.
+
+
+
 [^quantum]: [Quantum computing](/quantum), Alin Tomescu, April 3rd, 2026
 [^cfas]: [Confidential assets on Aptos](/confidential-assets), Alin Tomescu, August 8th, 2025
 [^ml-dsa-bench]: [ML-DSA signature verification benchmarks](https://github.com/conor-deegan/benching-pq?tab=readme-ov-file#ml-dsa-variants), Conor Deegan, 2025
@@ -258,6 +383,8 @@ Your thoughts or comments are welcome on this thread[^discussion-thread].
 [^aptos-randomness]: [Roll with Move: Instant Randomness on Aptos](https://aptoslabs.medium.com/roll-with-move-secure-instant-randomness-on-aptos-c0e219df3fb1), Aptos Labs, June 26th, 2024
 [^bip-39]: [BIP-39: Mnemonic code for generating deterministic keys](https://en.bitcoin.it/wiki/BIP_0039), Marek Palatinus, Pavol Rusnak, Aaron Voisine, and Sean Bowe, 2013
 [^bip-32]: [BIP-32: Hierarchical Deterministic Wallets](https://en.bitcoin.it/wiki/BIP_0032), Pieter Wuille, February 11th, 2012
+[^hkdf]: [RFC 5869: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)](https://www.rfc-editor.org/rfc/rfc5869), Hugo Krawczyk and Pasi Eronen, May 2010
+[^slip-0010]: [SLIP-0010: Universal private key derivation from master private key](https://github.com/satoshilabs/slips/blob/master/slip-0010.md), Jochen Hoenicke and Pavol Rusnak, 2016
 [^ajtai-merkle]: [Merkle-hashing with the Ajtai hash function](https://x.com/0xAlbertG/status/1924750783033053623), 0xAlbertG, May 20th, 2025
 [^discussion-thread]: [Discussion thread for this post](https://x.com/alinush/status/1927441785204146622), Alin Tomescu, May 28th, 2025
 [^pq-sigs]: [Post-quantum signature schemes](/post-quantum-signatures), Alin Tomescu, December 8th, 2025
