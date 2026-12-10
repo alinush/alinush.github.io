@@ -6,11 +6,27 @@
     border-radius: map-get($base, border-radius);
   }
 
-  p.info {
+  p.info, ul.info, ol.info {
     padding: map-get($spacers, 2) map-get($spacers, 3);
     background-color: rgba($blue, .1);
     border: 1px solid $blue;
     border-radius: map-get($base, border-radius);
+  }
+
+  /* {: .info} right before a list boxes the list itself; keep the box aligned with paragraphs and the bullets inside it */
+  ul.info, ol.info {
+    margin-left: 0;
+    padding-left: map-get($spacers, 3) + map-get($spacers, 4);
+
+    /* Optional heading inside the box, styled like p.note's "Note:": {: .info title="Notes:"} */
+    &[title]::before {
+      content: attr(title);
+      display: block;
+      font-weight: bold;
+      color: $blue;
+      margin-left: -(map-get($spacers, 4));
+      margin-bottom: map-get($spacers, 1);
+    }
   }
 
   p.warning {
