@@ -270,7 +270,7 @@ Other account types could be supported as follows:
 
 Reading Petra's source code, these are the kinds of accounts it supports today:
  - **Ed25519, legacy encoding** (`local`): stores the 32-byte private key and, if it was created from or imported via a mnemonic, the mnemonic.
- - **Ed25519, `SingleKey` encoding** (`singlekey`): same secrets, but a different authentication key (and therefore a different address) for the same private key.
+ - **Ed25519, `SingleKey` encoding** (`singlekey`): same secrets, but a different authentication key[^singlekey-auth-key] (and therefore a different address) for the same private key.
  - **secp256k1** (`secp256k1` or `singlekey`): only imported from AIP-80 private keys; never derived from a mnemonic.
  - **Keyless** (`keyless`), and keyless with an Ed25519 backup key, which is a 1-out-of-2 MultiKey (`multikey`).
  - **Hardware wallets**: Ledger (`ledger`) and Keystone (`keystone`, browser extension only).
@@ -283,6 +283,7 @@ A few other facts about Petra matter for recovery:
  2. An old Petra storage migration **deleted** the mnemonic from every Ed25519 account, so some users have only their private key.
     This was deliberate: a mnemonic should live in the user's head (or on paper), not on disk, where it can leak.
  3. Users can export their Ed25519 private key, so even users who were created from a mnemonic may have backed up only the private key.
+    **This (together with fact 2) is the key reason why we [derive the SLH-DSA private key from the Ed25519 private key](#derive-slh-dsa-from-ed25519), rather than from the mnemonic:** for many users, the Ed25519 private key is the only secret they still have.
 
 ### Derive the SLH-DSA key from the Ed25519 private key
 {: #derive-slh-dsa-from-ed25519}
@@ -310,7 +311,8 @@ Why HKDF-SHA512?
  1. It is already available to Petra via the `@noble/hashes` dependency of the Aptos TypeScript SDK.
 
 Why this, rather than deriving the SLH-DSA key from the mnemonic, as AIP-137 does[^aip-137]?
-Because every Ed25519 account has $\edsk$, but not every one has a mnemonic (see above).
+Because Petra stores $\edsk$ for every Ed25519 account, but not every such account still has a mnemonic in Petra ([see above](#petra-account-types)).
+Worse, the user may have lost (or never had) the mnemonic too: they may have backed up only $\edsk$.
 Deriving from $\edsk$ gives a single recovery path that always works: **mnemonic $\Rightarrow \edsk \Rightarrow$ SLH-DSA key**.
 In contrast, deriving from the mnemonic when we have it and from $\edsk$ otherwise would force a recovering wallet to try several derivations to figure out which one the account used.
 
@@ -319,9 +321,8 @@ This does not weaken the hybrid account:
  - An adversary breaking SLH-DSA learns the SLH-DSA key, but, since $\hkdf$ is one-way, learns nothing about $\edsk$ and thus nothing about $a$.
  - An adversary who steals $\edsk$ gets both keys, but the same is true of a mnemonic from which both keys are derived.
 
-{: .todo}
-Should newly-created 2-out-of-2 accounts (i.e., not rotated ones) also derive their SLH-DSA key from $\edsk$, rather than from the mnemonic via AIP-137?
-That would make a 2-out-of-2 account recoverable from just its Ed25519 private key, regardless of how it was created.
+Newly-created 2-out-of-2 accounts (i.e., not rotated ones) should also derive their SLH-DSA key from $\edsk$, rather than from the mnemonic via AIP-137.
+This makes every 2-out-of-2 account recoverable from just its Ed25519 private key, regardless of how it was created.
 
 Importantly, the 2-out-of-2 account should reuse the account's **existing** Ed25519 key, rather than a fresh one.
 {: #keep-ed25519-keep-dk}
@@ -345,11 +346,13 @@ Reviving that flow as is would lose the DK of accounts with confidential assets 
 
 Every state below is **recoverable from $\edsk$**, and thus also from the mnemonic, if the user has one (via SLIP-0010).
 Once confidential assets are enabled, the DK is recoverable too, by signing the DK derivation message with $\edsk$.
+States and transitions that Petra already implements are drawn with solid lines; the ones it does not yet implement are drawn with **dashed** lines.
 
 ```mermaid
 graph TB;
     classDef noConf fill:#d4edda,stroke:#28a745;
     classDef withConf fill:#e6ccb3,stroke:#8b4513;
+    classDef notImpl stroke-dasharray:6 4;
 
     A["<u>1-out-of-1</u>: Ed25519<br/>(_no_ confidentiality)"]:::noConf
     B["<u>1-out-of-1</u>: Ed25519<br/>(confidential **with** DK from Ed25519 signature)"]:::withConf
@@ -360,24 +363,23 @@ graph TB;
     A-- rotate to 2-out-of-2 -->C
     B-- rotate to 2-out-of-2<br/>(DK unchanged) -->D
     C-- enable confidentiality<br/>(sign with Ed25519 half) -->D
-    linkStyle 0,3 stroke:#FF9800,stroke-width:2px
-    linkStyle 1,2 stroke:#9C27B0,stroke-width:2px
+    class C,D notImpl
+    linkStyle 0 stroke:#FF9800,stroke-width:2px
+    linkStyle 3 stroke:#FF9800,stroke-width:2px,stroke-dasharray:6 4
+    linkStyle 1,2 stroke:#9C27B0,stroke-width:2px,stroke-dasharray:6 4
 ```
 
-{: .warning}
-Rotating to a 2-out-of-2 account whose SLH-DSA key is **not** derived from $\edsk$ (e.g., derived from the mnemonic via AIP-137, or sampled randomly) is forbidden.
-Such an account would no longer be recoverable from $\edsk$ alone: a user who backed up only their Ed25519 private key would lose access to it.
-
 To recover any of the states above, given $\edsk$ (or a mnemonic, from which Petra derives $\edsk$):
- 1. Derive the Ed25519 public key and, [as above](#derive-slh-dsa-from-ed25519), the SLH-DSA key pair.
+ 1. Derive the Ed25519 key pair and, [as above](#derive-slh-dsa-from-ed25519), the SLH-DSA key pair.
  2. Find the account's address: look up accounts whose key is either the Ed25519 public key on its own (1-out-of-1 states) or the 2-out-of-2 MultiKey of both public keys (2-out-of-2 states).
- 3. If the account has confidential assets enabled, re-derive the DK by signing the DK derivation message with $\edsk$.
+ 3. If the account has confidential assets enabled, re-derive the DK by signing the [DK derivation message](/confidential-assets#ed25519-dk-derivation) with $\edsk$.
 
 ### What Petra's current code must change
 
  1. **Account discovery must accept 2-out-of-2 accounts.** Step 2 of the recovery procedure above must find the account from its 2-out-of-2 MultiKey.
     Petra's import code already looks up accounts by public key, but it currently errors out on any MultiKey account that requires more than one signature.
  1. **The rotation can be done via `rotate_authentication_key_from_public_key`.** Petra can rotate the account to its 2-out-of-2 MultiKey by calling the [`0x1::account::rotate_authentication_key_from_public_key`](https://github.com/aptos-labs/aptos-core/blob/5c5e032488924df64e441612df7560dad77b129f/aptos-move/framework/aptos-framework/sources/account/account.move#L483-L511) entry function with the MultiKey scheme (`rotateAuthKeyUnverified` in the TypeScript SDK).
+    This specific call is necessary because it emits a [`KeyRotationToPublicKey`](https://github.com/aptos-labs/aptos-core/blob/5c5e032488924df64e441612df7560dad77b129f/aptos-move/framework/aptos-framework/sources/account/account.move#L502-L510) event with the new MultiKey public key, which the indexer picks up and which Petra relies on to discover the account from its public keys during recovery.
  1. **DK derivation must sign with the Ed25519 key directly.** The DK is derived from an Ed25519 signature under $\edsk$, but Petra obtains that signature by asking the account's signer to sign the DK derivation message, and then parses the result as an Ed25519 signature.
     For a 2-out-of-2 account, the account's signer returns a MultiKey signature instead, which the TypeScript SDK refuses to parse as a (64-byte) Ed25519 signature, so DK derivation would throw.
     Petra must instead sign the DK derivation message with the account's Ed25519 key directly.
@@ -483,6 +485,12 @@ A few observations:
 [^ajtai-merkle]: [Merkle-hashing with the Ajtai hash function](https://x.com/0xAlbertG/status/1924750783033053623), 0xAlbertG, May 20th, 2025
 [^discussion-thread]: [Discussion thread for this post](https://x.com/alinush/status/1927441785204146622), Alin Tomescu, May 28th, 2025
 [^pq-sigs]: [Post-quantum signature schemes](/post-quantum-signatures), Alin Tomescu, December 8th, 2025
+[^singlekey-auth-key]: An account's authentication key is $\mathsf{SHA3\text{-}256}(\mathsf{pkBytes} \concat \mathsf{scheme})$ (see [`fromSchemeAndBytes`](https://github.com/aptos-labs/aptos-ts-sdk/blob/bf7f84de8a9cb5869b732f1529386f29f035f239/packages/ts-sdk/src/core/authenticationKey.ts#L120-L128)), and a new account's address is its initial authentication key.
+    For legacy Ed25519 accounts, $\mathsf{scheme} = \texttt{0x00}$ and $\mathsf{pkBytes}$ is the raw 32-byte public key.
+    AIP-55 ([generalized authenticators](https://github.com/aptos-foundation/AIPs/pull/263)) later introduced the `SingleKey` scheme, $\mathsf{scheme} = \texttt{0x02}$, so that one account format could support many signature schemes (e.g., secp256k1, keyless).
+    Here, $\mathsf{pkBytes}$ is the BCS serialization of an `AnyPublicKey` enum, which prefixes the public key with its variant tag (`0x00` for Ed25519) and its length (`0x20`).
+    So, the same Ed25519 public key hashes differently under the two schemes, yielding two different authentication keys.
+
 [^aip-137]: [AIP-137: Post-quantum Aptos accounts via SLH-DSA-SHA2-128s signatures](https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md), Alin Tomescu, December 9th, 2025
 [^tweet-fs]: [Fiat, Shamir and Shor walk into a bar... 🍺](https://x.com/alinush/status/2037324705850372511), Alin Tomescu, March 26th, 2026
 [^vitalik-stark]: [How to hard-fork to save most users’ funds in a quantum emergency](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901), Vitalik Buterin, March 9th, 2024
