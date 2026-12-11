@@ -264,13 +264,7 @@ Other account types could be supported as follows:
     2. Derive an Ed25519 private key from this new mnemonic and rotate the account to a 2-out-of-2 Ed25519 and SLH-DSA account, as described below.
  - **Plan for Ed25519 hardware wallet accounts (Ledger, Keystone):** The Ed25519 private key never leaves the device, so the device itself must derive the SLH-DSA key and produce SLH-DSA signatures.
    So, we would upgrade the Aptos app on the hardware wallet (e.g., Ledger's) to do what this appendix describes.
- - **Plan for keyless accounts:** Petra would first make sure the account has an Ed25519 backup key; if it does not, Petra would ask the user to install one, by writing down a new mnemonic.
-   Then, Petra would ask the user to enter that mnemonic, derive the backup Ed25519 private key from it and rotate the account to a 2-out-of-2 Ed25519 and SLH-DSA account, as described below.
-    - If confidential assets are enabled, the account's DK was derived from the keyless pepper (and is encrypted on-chain under the backup key[^cfas]).
-      As part of the rotation, Petra would also rotate the DK to the one derived from the backup Ed25519 key, [as for Ed25519 accounts](#keep-ed25519-keep-dk), so that the rotated account is indistinguishable from a rotated Ed25519 account and recovery only has to handle one kind of DK.
-       - However, rotating the DK prevents Petra from decrypting the account's old confidential transaction history, which was encrypted under the old DK's encryption key.
-         To still show it, Petra must keep using the old DK, recovering it from its on-chain encryption under the backup key.
-         If the keyless account had no Ed25519 backup key before this plan, Petra must make sure this on-chain backup of the old DK is created when the backup key is installed.
+ - **Plan for keyless accounts:** see [the next appendix](#appendix-keyless).
 
 ### Petra account types
 
@@ -329,21 +323,25 @@ This does not weaken the hybrid account:
 Should newly-created 2-out-of-2 accounts (i.e., not rotated ones) also derive their SLH-DSA key from $\edsk$, rather than from the mnemonic via AIP-137?
 That would make a 2-out-of-2 account recoverable from just its Ed25519 private key, regardless of how it was created.
 
-### Keep the Ed25519 key, and the DK comes for free
+Importantly, the 2-out-of-2 account should reuse the account's **existing** Ed25519 key, rather than a fresh one.
 {: #keep-ed25519-keep-dk}
-
-The 2-out-of-2 account should reuse the account's **existing** Ed25519 key, rather than a fresh one.
 
 This matters for confidential assets: Petra derives an Ed25519 account's DK by deterministically signing a fixed, network-specific message with $\edsk$ (see [how Ed25519 accounts derive their DK](/confidential-assets#ed25519-dk-derivation)).
 Since $\edsk$ remains in use after the rotation, the user can always re-derive the **same** DK.
 No DK rotation, no on-chain DK backup and no re-encryption of the confidential balance are needed.
+
+{: .note}
+The DK is **not** post-quantum-secure, regardless of how it is derived: a quantum adversary can recover it directly from the account's public encryption key.
+This is fine: confidential assets are not post-quantum-private anyway and will eventually be replaced by a post-quantum design (see [above](#confidential-transfers)).
+The only goal here is that rotating to a 2-out-of-2 account does not lock users out of their confidential balances.
 
 {: .warning}
 Petra does not expose key rotation today.
 However, its browser extension still contains an older rotation flow, unreachable from its UI, which rotates to a **fresh** Ed25519 key derived from a new mnemonic.
 Reviving that flow as is would lose the DK of accounts with confidential assets enabled.
 
-### The state machine
+### The Ed25519 state machine
+{: #ed25519-state-machine}
 
 Every state below is **recoverable from $\edsk$**, and thus also from the mnemonic, if the user has one (via SLIP-0010).
 Once confidential assets are enabled, the DK is recoverable too, by signing the DK derivation message with $\edsk$.
@@ -385,6 +383,89 @@ To recover any of the states above, given $\edsk$ (or a mnemonic, from which Pet
     Petra must instead sign the DK derivation message with the account's Ed25519 key directly.
 
 
+
+## Appendix: Making Petra keyless accounts PQ
+{: #appendix-keyless}
+
+A keyless account in Petra may have two factors: its keyless factor and, optionally, an Ed25519 backup key.
+Both must become PQ-secure.
+
+### Post-quantum keyless factor
+{: #keyless-keyless-factor}
+
+First, wait for OIDC providers to adopt PQ signatures for their JWTs.
+Then, either:
+ 1. **Remove the keyless ZKP**, posting the JWT on chain instead.
+    This makes keyless PQ-secure without any rotation, but sacrifices privacy: anyone could link an account to its OIDC identity (except for providers like Apple, whose JWTs only contain a **pairwise pseudonymous identifier (PPID)** that differs across apps).
+ 2. **Switch to a PQ zkSNARK and a PQ pepper service.**
+    This preserves privacy, but a PQ pepper service would compute new peppers, and thus new keyless public keys (and new pepper-derived DKs).
+    So, accounts would have to rotate to their new keyless public key (or, for 1-out-of-2 keyless accounts with a backup key, replace both factors, as explained [next](#keyless-backup-factor)).
+
+### Post-quantum backup factor
+{: #keyless-backup-factor}
+
+A 1-out-of-2 keyless account with an Ed25519 backup key is only PQ-secure if **both** of its factors are: a quantum adversary who breaks either factor can sign on its own.
+So, there is no point in replacing only one of the two factors:
+ - Replacing the Ed25519 backup key with an SLH-DSA one, while the keyless factor is still PQ-vulnerable, leaves the account PQ-vulnerable.
+ - Similarly, rotating to a PQ keyless public key, while keeping the Ed25519 backup key, leaves the account PQ-vulnerable.
+
+Instead, both factors should be replaced in **a single rotation**, once PQ keyless is available: from a 1-out-of-2 account with today's keyless public key and an Ed25519 backup key, to a 1-out-of-2 account with the new PQ keyless public key and an SLH-DSA backup key.
+The SLH-DSA backup key is derived from the Ed25519 backup key, [as described in the previous appendix](#derive-slh-dsa-from-ed25519), so the user keeps the same backup mnemonic.
+
+### The keyless state machine
+{: #keyless-state-machine}
+
+The diagram below extends the [keyless state machine for confidential assets](/confidential-assets#supporting-keyless-confidential-accounts) with the rotation to PQ keyless.
+The top half depicts today's keyless accounts and the bottom half depicts PQ keyless accounts.
+(For readability, we omit the rotations of the backup key from one key to another of the same kind.)
+
+```mermaid
+graph TB;
+    classDef noConf fill:#d4edda,stroke:#28a745;
+    classDef withConfNoDK fill:#fff3cd,stroke:#ffc107;
+    classDef withConfDK fill:#e6ccb3,stroke:#8b4513;
+
+    subgraph old["Today's keyless (PQ-vulnerable)"]
+        A["<u>1-factor</u>: OIDC<br/>(_no_ confidentiality)"]:::noConf
+        B["<u>2-factor</u>: OIDC or Ed25519<br/>(_no_ confidentiality)"]:::noConf
+        C["<u>1-factor</u>: OIDC<br/>(confidential **with** _pepper_ DK)"]:::withConfNoDK
+        D["<u>2-factor</u>: OIDC or Ed25519<br/>(confidential **with** _pepper_ DK encrypted on-chain)"]:::withConfDK
+    end
+    subgraph pq["PQ keyless"]
+        A2["<u>1-factor</u>: PQ OIDC<br/>(_no_ confidentiality)"]:::noConf
+        B2["<u>2-factor</u>: PQ OIDC or SLH-DSA<br/>(_no_ confidentiality)"]:::noConf
+        C2["<u>1-factor</u>: PQ OIDC<br/>(confidential **with** _new pepper_ DK)"]:::withConfNoDK
+        D2["<u>2-factor</u>: PQ OIDC or SLH-DSA<br/>(confidential **with** _new pepper_ DK encrypted on-chain)"]:::withConfDK
+    end
+    A-- install Ed25519 backup key -->B
+    A-- enable confidentiality -->C
+    B-- enable confidentiality<br/>(via OIDC factor) -->D
+    B-- enable confidentiality<br/>(via Ed25519 factor) is **forbidden** -->B
+    C-- install Ed25519 backup key and encrypt DK -->D
+    A2-- install SLH-DSA backup key -->B2
+    A2-- enable confidentiality -->C2
+    B2-- enable confidentiality<br/>(via PQ OIDC factor) -->D2
+    B2-- enable confidentiality<br/>(via SLH-DSA factor) is **forbidden** -->B2
+    C2-- install SLH-DSA backup key and encrypt DK -->D2
+    A-- rotate to PQ keyless PK -->A2
+    B-- rotate to PQ keyless PK **and** SLH-DSA backup key -->B2
+    C-- rotate to PQ keyless PK **and** rotate DK -->C2
+    D-- rotate to PQ keyless PK **and** SLH-DSA backup key, **and** rotate DK -->D2
+    linkStyle 0,4,5,9 stroke:#2196F3,stroke-width:2px
+    linkStyle 1,2,3,6,7,8 stroke:#FF9800,stroke-width:2px
+    linkStyle 10,11,12,13 stroke:#009688,stroke-width:2px
+```
+
+A few observations:
+ 1. **The rotation changes the DK.** The PQ pepper service computes a new pepper and thus a new pepper-derived DK, so confidential balances must be rotated to the new DK.
+    For 2-factor accounts, the new DK must also be encrypted on-chain, just like the old one.
+    Note that, although SLH-DSA keys cannot encrypt, this was never needed: the DK is encrypted with a symmetric key derived via HKDF from the backup's Ed25519 private key $\edsk$ (see [here](/confidential-assets#ind-cca-symmetric-encryption-scheme)), which the user still derives from their backup mnemonic.
+ 1. **The old DK must not be lost**, or the account's old confidential transaction history becomes unreadable.
+    For 2-factor accounts, the old DK can be decrypted from its on-chain encryption under the backup key, so storing the new DK must not overwrite the old one.
+    Fortunately, the account's `EncryptedDK` resource, which holds this encryption, is a versioned enum, so a new variant could store the encryptions of both the old and the new DK.
+    For 1-factor accounts, the old DK can only be re-derived from the old pepper, so the old pepper service must remain available (or the old DK must be backed up elsewhere).
+ 1. **Enabling confidentiality via the backup factor alone remains forbidden**, since the DK is still derived from the pepper.
+ 1. **New framework entry functions are needed.** `upsert_ed25519_backup_key_on_keyless_account`, `upsert_ed25519_backup_key_and_encrypt_dk` and `register_ek_and_encrypt_dk` only work with Ed25519 backup keys, so SLH-DSA counterparts must be added.
 
 [^quantum]: [Quantum computing](/quantum), Alin Tomescu, April 3rd, 2026
 [^cfas]: [Confidential assets on Aptos](/confidential-assets), Alin Tomescu, August 8th, 2025
