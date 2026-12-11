@@ -834,6 +834,8 @@
 
 [^BS23]: **A Graduate Course in Applied Cryptography**, by Dan Boneh and Victor Shoup, 2023, [[URL]](https://crypto.stanford.edu/~dabo/cryptobook/BonehShoup_0_6.pdf)
 
+[^BSB22]: **Recursion over Public-Coin Interactive Proof Systems; Faster Hash Verification**, by Alexandre Belling and Azam Soleimanian and Olivier Bégassat, *in Cryptology {ePrint} Archive, Paper 2022/1072*, 2022, [[URL]](https://eprint.iacr.org/2022/1072)
+
 [^BSKD22e]: **Zef: Low-latency, Scalable, Private Payments**, by Mathieu Baudet and Alberto Sonnino and Mahimna Kelkar and George Danezis, *in Cryptology ePrint Archive, Paper 2022/083*, 2022, [[URL]](https://eprint.iacr.org/2022/083)
 
 [^BSKN20]: **RandPiper -- Reconfiguration-Friendly Random Beacons with Quadratic Communication**, by Adithya Bhat and Nibesh Shreshta and Aniket Kate and Kartik Nayak, *in Cryptology ePrint Archive, Report 2020/1590*, 2020, [[URL]](https://eprint.iacr.org/2020/1590)
