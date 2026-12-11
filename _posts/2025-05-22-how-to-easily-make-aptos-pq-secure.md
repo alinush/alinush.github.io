@@ -439,12 +439,12 @@ graph TB;
     end
     A-- install Ed25519 backup key -->B
     A-- enable confidentiality -->C
-    B-- enable confidentiality<br/>(via OIDC factor) -->D
+    B-- enable confidentiality<br/>(via OIDC factor **and** Ed25519 SK) -->D
     B-- enable confidentiality<br/>(via Ed25519 factor) is **forbidden** -->B
     C-- install Ed25519 backup key and encrypt DK -->D
     A2-- install SLH-DSA backup key -->B2
     A2-- enable confidentiality -->C2
-    B2-- enable confidentiality<br/>(via PQ OIDC factor) -->D2
+    B2-- enable confidentiality<br/>(via PQ OIDC factor **and** backup's Ed25519 SK) -->D2
     B2-- enable confidentiality<br/>(via SLH-DSA factor) is **forbidden** -->B2
     C2-- install SLH-DSA backup key and encrypt DK -->D2
     A-- rotate to PQ keyless PK -->A2

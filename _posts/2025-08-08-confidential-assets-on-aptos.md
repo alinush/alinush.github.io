@@ -452,7 +452,7 @@ graph TB;
     A-- install Ed25519 backup key -->B;
     A-- enable confidentiality (<code>register_ek</code>)-->C
     B-- rotate Ed25519 backup key -->B;
-    B-- enable confidentiality<br/>(via OIDC factor **and** Ed25519 PK from indexer: <code>register_ek_and_encrypt_dk</code>) -->D
+    B-- enable confidentiality<br/>(via OIDC factor **and** Ed25519 SK: <code>register_ek_and_encrypt_dk</code>) -->D
     B-- enable confidentiality<br/>(via Ed25519 factor) is **forbidden** -->B;
     C-- install Ed25519 backup key (<code>upsert_ed25519_backup_key_and_encrypt_dk</code>) -->D
     D-- rotate Ed25519 backup key (<code>upsert_ed25519_backup_key_and_encrypt_dk</code>) -->D;
@@ -461,7 +461,9 @@ graph TB;
     linkStyle 1,3,4 stroke:#FF9800,stroke-width:2px
 ```
 
-Note that if the keyless account has an Ed25519 backup key, the user signed in via OIDC **and** the user wants to enable confidentiality, then the wallet will fetch the Ed25519 pubkey from the Aptos indexer in order to encrypt the pepper-derived DK on-chain. This will make that DK Ed25519-recoverable in case the user ever loses their OIDC factor.
+Note that if the keyless account has an Ed25519 backup key, the user signed in via OIDC **and** the user wants to enable confidentiality, then the wallet must also have the backup's Ed25519 **secret** key, in order to encrypt the pepper-derived DK on-chain under it[^why-not-pk] (see [the encryption scheme below](#ind-cca-symmetric-encryption-scheme)).
+If the wallet does not have it, it must ask the user for their backup mnemonic.
+This makes the DK Ed25519-recoverable in case the user ever loses their OIDC factor.
 
 ### IND-CCA symmetric encryption scheme
 
@@ -479,7 +481,7 @@ The scheme:
 ```rust
 K = HKDF-SHA512(
     IKM   = ed25519_sk,                                                // 32 raw bytes (the seed \vec{k})
-    salt  = utf8("petra-wallet-aead-v1"),                              // constant, public
+    salt  = utf8("aptos-ca-aead-v1"),                                  // constant, public
     info  = utf8("confidential assets DK encryption under Ed25519"),   // domain separator
     32
 )
@@ -503,7 +505,7 @@ import { randomBytes } from '@noble/ciphers/utils';
 
 // Note: low entropy salt is okay because IKM (i.e., Ed25519 SK) is high-entropy 
 //       (see https://crypto.stackexchange.com/a/97987)
-const SALT = new TextEncoder().encode('petra-wallet-aead-v1');
+const SALT = new TextEncoder().encode('aptos-ca-aead-v1');
 const INFO = new TextEncoder().encode('confidential assets DK encryption under Ed25519');
 
 function deriveKey(ed25519_sk: Uint8Array) {
@@ -777,6 +779,8 @@ Annoying.
 ## References
 
 For cited works, see below 👇👇
+
+[^why-not-pk]: In hindsight, we should have encrypted the DK under the backup's Ed25519 **public** key (e.g., mapped to X25519, as in libsodium's sealed boxes): then, a wallet signed in only via OIDC could back up the DK without asking for the user's backup mnemonic. (The wallet always has this public key: it is part of the account's MultiKey public key, which every transaction's authenticator must include.) The arguments for symmetric encryption do not hold up: such public-key encryption is a standard construction, not a risky custom one; reusing an Ed25519 key for X25519 is safe[^Thor21e]; and post-quantum security is moot, since a quantum adversary can recover the DK directly from the account's encryption key anyway.
 
 [^dk-no-hash]: It is unfortunate that the SDK does not hash $\sigma$ first, e.g., $\dk = \mathsf{LE}(\mathsf{SHA2\text{-}512}(\mathsf{dst} \concat \sigma)) \bmod \ell$ for some domain separator $\mathsf{dst}$, as it does when deriving the DK of [keyless accounts](#supporting-keyless-confidential-accounts) from their pepper base ([code](https://github.com/aptos-labs/aptos-ts-sdk/blob/05d20b124c4bbcc124010f84baf849ba8099d30e/packages/confidential-asset/src/crypto/twistedEd25519.ts#L240-L254)). I am not aware of an attack. Recall that $\sigma$ consists of the 32-byte encoding of the nonce point $R$ followed by the 32-byte encoding of the scalar $s$. Note that $\mathsf{LE}(\sigma) = \mathsf{LE}(R) + 2^{256} \cdot \mathsf{LE}(s)$. Now, $s$ is pseudorandom modulo $\ell$, and multiplying by $2^{256}$ merely permutes $\Z_\ell$, since $2^{256}$ is invertible modulo $\ell$. So, $\dk$ should look uniform modulo $\ell$. However, this is only a heuristic, since $s$ and $R$ are not independent: $s = r + H(R, \pk, m) \cdot a$, where $R = g^r$. In contrast, hashing would have made this a straightforward random oracle argument. Changing it now would change the DK of every existing user and thus require a migration.
 
