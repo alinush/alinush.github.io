@@ -343,6 +343,22 @@ But this isn't exactly right because:
 
 -->
 
+### ML-DSA observation
+{: #ml-dsa-observation}
+
+ML-DSA[^ml-dsa] signatures also lack a key homomorphism, so (again) we only need {{hard}} derivation.
+But, unlike for SLH-DSA above, nothing needs to change: SLIP-0010's Ed25519 derivation can be reused as is, with only a new HMAC key at the root.
+This is because an ML-DSA private key can be stored as a single 32-byte **seed** $\xi$, which ML-DSA's key generation deterministically "expands" into the full key pair[^ml-dsa].
+So, just like an Ed25519 private key, every 32-byte ML-DSA private key can be set to $L_i$ directly.
+In particular, no part of the chain code is revealed: all public parts of the key pair are derived from $\xi$ itself.
+
+Specifically, the ML-DSA private key at a path $m / i_1' / \cdots / i_d'$ is derived as follows, where the changes from SLIP-0010's Ed25519 derivation are in boxes:
+
+ 1. $(\k_0, c_0) \leftarrow \hmac(\magentabox{\texttt{"ML-DSA-44 seed"}}, \mathsf{seed})$
+ 1. For $j = 1, \ldots, d$: $(\k_j, c_j) \leftarrow \ckdPrivHardEd(\k_{j-1}, c_{j-1}, i_j + 2^{31})$ (see [here](#ckd-priv-hard-ed))
+ 1. $\magentabox{\xi \leftarrow \k_d}$
+ 1. Return the 32-byte ML-DSA private key seed $\xi$.
+
 ## FAQ
 
 ### What the !@#$ is a chain code?
@@ -509,6 +525,7 @@ Thank you to my friend Claude, from our (fre?)enemies at Anthropic, for helping 
 [^chain-code-unlinkable]: The chain code is what makes the {{nonhard}} children of $\K_\mathsf{parent}$ unlinkable to it. Without it (e.g., if $L_i \concat R_i$ were just a hash of $\K_\mathsf{parent} \concat i$), anyone who sees $\K_\mathsf{parent}$, which may become public (e.g., if it is ever used on-chain), could compute all of its {{nonhard}} children's public keys $\K_i$ and link them to one another and to $\K_\mathsf{parent}$. Worse, a single leaked child private key $\k_i$ would then reveal $\k_\mathsf{parent} = (\k_i - L_i) \bmod n$ to anyone. With the chain code, both attacks additionally require $c_\mathsf{parent}$, which you only share with whomever you want to be able to derive your public keys.
 [^chain-code-when-hardened]: Here, the chain code is not needed to protect the parent or the siblings: since the HMAC input already contains the secret $\k_\mathsf{parent}$, nobody can compute this child's tweak without it. (The [root node](#root-node) is derived similarly: by HMAC'ing the secret _seed_ under a public key, the string $\texttt{"Bitcoin seed"}$.) However, the chain code does protect the descendants: if $\k_\mathsf{parent}$ leaks but $c_\mathsf{parent}$ does not, an attacker still cannot derive any of the parent's children (see the [SLH-DSA observation](#slh-dsa-observation) below).
 [^slh-dsa]: **FIPS 205: Stateless Hash-Based Digital Signature Standard**, by NIST, 2024, [[URL]](https://csrc.nist.gov/pubs/fips/205/final)
+[^ml-dsa]: **FIPS 204: Module-Lattice-Based Digital Signature Standard**, by NIST, 2024, [[URL]](https://csrc.nist.gov/pubs/fips/204/final)
 [^aptos]: **The Aptos Blockchain: Safe, Scalable, and Upgradeable Web3 Infrastructure**, by The Aptos Team, 2022, [[URL]](https://aptosfoundation.org/whitepaper/aptos-whitepaper_en.pdf)
 [^aip-137-key-derivation]: **AIP-137: Post-quantum Aptos accounts via SLH-DSA-SHA2-128s signatures**, _"Support for SLIP-0010 HD wallets"_, by Alin Tomescu, 2025, [[URL]](https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-137-post-quantum-aptos-accounts-via-slh-dsa-sha2-128s.md#support-for-slip-0010-hd-wallets)
 [^p256-prob]: Since $L$ is a uniformly random 256-bit integer, $\Pr[L \ge n] = (2^{256} - n) / 2^{256}$. For P-256, $n \approx 2^{256} - 2^{224}$, so this is $\approx 2^{224} / 2^{256} = 2^{-32}$. (For secp256k1, $n \approx 2^{256} - 2^{128.3}$, which gives $\approx 2^{-127.7}$.)
