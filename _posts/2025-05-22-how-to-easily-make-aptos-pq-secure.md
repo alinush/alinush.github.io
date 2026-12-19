@@ -251,82 +251,149 @@ Your thoughts or comments are welcome on this thread[^discussion-thread].
 
 ## Appendix: Cryptographic surface area
 
-### By area
+### By feature
 
- - **Accounts:** keys, addresses, transaction signatures
-    + SHA3-256 hashing for address derivation
-	+ Account signatures:
+ - <span style="color:#859900; font-weight:700">Accounts</span>
+    + **Account addresses:**
+        + SHA3-256, for authentication keys, object and resource addresses, and derivable abstracted account addresses
+        + Poseidon-BN254, for keyless accounts
+    + **Transaction signing messages and hashes:**
+        + SHA3-256, for domain-separated hashing of BCS-encoded structs
+    + **Ed25519 accounts** (single-key, multi-key and Ledger-protected)**:**
         + Ed25519 signatures (with SHA2-512 hashing)
-    	+ ECDSA-over-secp256k1 signatures (with SHA3-256 hashing)
-    	+ Groth16-over-BN254 ZKPs, for keyless accounts
-            + Poseidon-BN254 hashing, for address derivation and public inputs hashing
-            + BLS-over-BLS12-381 VRF, for the pepper service
-            + Ed25519 signatures, for the training wheels
-        + RSA2048 PKCS#1 v1.5 signatures, for keyless accounts (with SHA2-256 hashing)
-        + ECDSA-over-secp256r1, for WebAuthn Passkey signatures (with SHA2-256 and SHA3-256 hashing)
+    + **secp256k1 accounts:**
+        + ECDSA-over-secp256k1 signatures (with SHA3-256 hashing)
+    + **WebAuthn Passkey accounts:**
+        + ECDSA-over-secp256r1 signatures (with SHA2-256 hashing)
+        + SHA3-256, for the challenge
+    + **Keyless accounts:**
+        + Groth16-over-BN254 ZKPs
+        + Poseidon-BN254, for address derivation, the nonce and public inputs hashing
+        + Ed25519 signatures, for the ephemeral keys and the training wheels
+        + RSA2048 PKCS#1 v1.5 signatures (with SHA2-256 hashing), for verifying JWTs
+        + BLS-over-BLS12-381 multisignatures, for JWK consensus
+        + TLS (via OpenSSL), for fetching JWKs from OIDC providers during JWK consensus
+    + **Keyless pepper service:**
+        + BLS-over-BLS12-381 VUF (with SHA2-256 hashing to the curve)
+        + SHA3-512, for deriving the VUF secret key
+        + SHA3-256, for deriving the master pepper
+        + HMAC-SHA2-512, for deriving peppers
+        + RSA2048 PKCS#1 v1.5 signatures (with SHA2-256 hashing), for verifying JWTs
+        + Groth16-over-BN254 ZKPs and Ed25519 signatures, for verifying keyless signatures
+        + TLS (via OpenSSL), for fetching JWKs from OIDC providers
+    + **Derivable account abstraction:**
+        + SHA3-256, for deriving account addresses
+        + Ethereum accounts: ECDSA-over-secp256k1 public key recovery (with Keccak-256 hashing, also used for deriving the Ethereum address)
+        + Solana accounts: Ed25519 signatures
+        + Sui accounts: Ed25519 signatures (with BLAKE2b-256 hashing, also used for deriving the Sui address)
+    + **PQ accounts:**
         + **Plausibly PQ:** SLH-DSA-SHA2-128s signatures (with SHA2-256 hashing)
         + **Plausibly PQ:** ML-DSA-44 signatures (with SHAKE128 and SHAKE256 hashing)
-    + Confidential assets:
-        + Ristretto255 elliptic curves
-        + SHA2-512 hashing for Fiat-Shamir
-        + STROBE-128/1600, for Fiat-Shamir in Bulletproofs
- - **Wallet:**
-    + SHA2-256 and SHA2-512, for BIP-39 and SLIP-0010 derivation
-	+ BLAKE2b-512 and BLAKE2b-256, for Argon2i memory-hard hashing when storing wallet's password
-    + XSalsa20 + Poly1305, for vault encryption
- - **Consensus / validators:**
-    + SHA3-256 domain-separated hashing of BCS-encoded structs 
-    + BLS-over-BLS12-381 multisignatures, for the validator consensus signatures (with SHA2-256 hashing)
-    + STROBE-128/1600, for Fiat-Shamir in our PVSS and ZK range proof implementation
-    + Blake3, for fingerprinting DKG public parameters
-    + AES-128-GCM, for encrypted TXNs
-    + BLS12-381 elliptic curves, for encrypted TXNs
- - **Data structures:**
-    + SHA3-256 for the state Merkle tree, transaction accumulator, block, batch and transaction IDs, vote and QC digests
- - **Smart contracts / precompiles:**
-    + BN254 arithmetic
-    + BL12-381 arithmetic
-    + Ristretto255 arithmetic
-    + Ed25519 signature verification
-    + ECDSA-over-secp256k1 public key recovery
-    + BLS-over-BLS12-381 multisignature verification
-    + Bulletproofs-over-Ristretto255
-        + STROBE-128/1600, for Fiat-Shamir
-    + RIPEMD-160, SHA2-256, SHA3-256, SHA2-512, Blake2b-256, Keccak-256
- - **Infrastructure / communication:**
-    + X25519, AES-256-GCM and SHA2-256, for Noise protocol
+ - <span style="color:#859900; font-weight:700">Wallet</span>
+    + **Key derivation:**
+        + SHA2-256, for the BIP-39 checksum
+        + PBKDF2-HMAC-SHA2-512, for BIP-39 mnemonic-to-seed
+        + HMAC-SHA2-512, for SLIP-0010 derivation of Ed25519 and SLH-DSA keys (and for BIP-32 derivation of secp256k1 keys in the TS SDK)
+    + **Vault:**
+        + PBKDF2-HMAC-SHA2-256, for hashing the browser extension's password
+        + Argon2i (with BLAKE2b-512 and BLAKE2b-256 hashing), for memory-hard hashing of the mobile wallet's password
+        + XSalsa20 + Poly1305, for encryption (both browser extension and mobile)
+    + **Deep-link channel with dapps (mobile):**
+        + X25519
+        + XSalsa20 + Poly1305
+    + **MultiKey accounts (Aptos Connect):**
+        + Backup keys: a 1-out-of-2 MultiKey of a keyless account and an Ed25519 key (derived from a BIP-39 mnemonic via SLIP-0010)
+        + Send-to-email escrows: a 1-out-of-2 MultiKey of the sender's key and a keyless account with a random pepper
+ - <span style="color:#859900; font-weight:700">Consensus / validators</span>
+    + **Consensus:**
+        + BLS-over-BLS12-381 multisignatures (with SHA2-256 hashing to the curve)
+        + SHA3-256, for block, batch and transaction IDs, vote and QC digests, and leader election
+    + **On-chain randomness:**
+        + BLS12-381, for the DAS weighted PVSS and the Pinkas weighted VUF
+        + BLS-over-BLS12-381 multisignatures, for signing DKG transcripts and augmented data
+        + STROBE-128/1600, for Fiat-Shamir in our PVSS and ZK range proof implementations
+        + SHA3-256, for deriving the per-block seed and per-transaction randomness
+        + Blake3 (unkeyed hash mode, 256-bit output), for fingerprinting the DKG public parameters file (for monitoring only)
+    + **Encrypted TXNs:**
+        + BLS12-381, for batch threshold encryption and the "chunky" DKG (chunked ElGamal, KZG commitments and DeKART range proofs)
+        + BLS-over-BLS12-381 multisignatures, for signing DKG transcripts
+        + STROBE-128/1600, for Fiat-Shamir in the DKG
+        + SHA2-256, for hashing to the field and to the curve
+        + HMAC-SHA2-256, for deriving the one-time pad
+        + AES-128-GCM, for encrypting the payload
+        + Ed25519 signatures, for signing each ciphertext
+        + Blake3 (unkeyed hash mode, 256-bit output), for fingerprinting the digest key file (for monitoring only)
+ - <span style="color:#859900; font-weight:700">Data structures</span>
+    + **State storage and state sync:**
+        + SHA3-256, for the state Merkle tree and transaction accumulator
+        + BLS-over-BLS12-381 multisignatures, for verifying ledger info signatures
+ - <span style="color:#859900; font-weight:700">Smart contracts</span>
+    + **Precompiles:**
+        + BN254 arithmetic
+        + BLS12-381 arithmetic (with SHA2-256 hashing to the curve)
+        + Ristretto255 arithmetic
+        + Ed25519 and MultiEd25519 signature verification
+        + ECDSA-over-secp256k1 public key recovery
+        + BLS-over-BLS12-381 multisignature verification, aggregation and proof-of-possession verification
+        + Bulletproofs-over-Ristretto255 (with STROBE-128/1600 for Fiat-Shamir)
+        + RIPEMD-160, SHA2-256, SHA2-512, SHA3-256, SHA3-512, BLAKE2b-256 and Keccak-256
+    + **Governance:**
+        + SHA3-512, for hashing the gas schedule
+    + **Confidential assets:**
+        + Ristretto255, for Twisted ElGamal encryption and Bulletproofs
+        + SHA2-512, for Fiat-Shamir in the $\Sigma$-protocols
+        + Bulletproofs, for range proofs
+            + STROBE-128/1600, for Fiat-Shamir
+            + SHA3-512, for the Pedersen generator $H$
+        + Decryption key derivation:
+            + Ed25519 signatures over a SHA3-256 hash
+            + SHA2-512, for keyless accounts
+        + On-chain decryption key backups, for keyless accounts with an Ed25519 backup key:
+            + HKDF-SHA2-512, for deriving the encryption key from the Ed25519 backup key
+            + XChaCha20 + Poly1305
+ - <span style="color:#859900; font-weight:700">Infrastructure / communication</span>
+    + **P2P networking (Noise protocol):**
+        + X25519
+        + AES-256-GCM
+        + SHA2-256 (with HKDF-SHA2-256)
+    + **Node telemetry:**
+        + Noise protocol (X25519, AES-256-GCM and SHA2-256), for authenticating nodes to the telemetry service
+        + HMAC-SHA2-512, for the telemetry service's JWTs (HS512)
 
 ### By primitive
 
  - **SHA3-256**
-    + Account address derivation: authentication keys, object and resource addresses
+    + Account address derivation: authentication keys, object and resource addresses, derivable abstracted account addresses
     + Domain-separated hashing of BCS-encoded structs: transaction signing messages and transaction hashes
     + ECDSA-over-secp256k1 signatures, for hashing the message
     + WebAuthn Passkey signatures, for computing the challenge from the signing message
     + Consensus: block, batch and transaction IDs, vote and QC digests, leader election seeds
     + State Merkle tree and transaction accumulator
-    + On-chain randomness, for deriving the per-block seed from the weighted VUF output
+    + On-chain randomness: deriving the per-block seed from the weighted VUF output, and deriving per-transaction randomness in the Move API
     + Keyless pepper service, for deriving the master pepper from the VUF output
     + Confidential assets, for the message signed to derive the decryption key
     + Smart contract precompile
  - **SHA3-512**
     + Keyless pepper service, for deriving the VUF secret key from its seed
     + Confidential assets / Bulletproofs, for deriving the Pedersen generator $H$
+    + Governance, for hashing the gas schedule
     + Smart contract precompile
  - **SHA2-256**
-    + BLS-over-BLS12-381 signatures, for hashing to the curve (consensus, pepper service VUF)
+    + BLS-over-BLS12-381 signatures, for hashing to the curve (consensus, DKG, pepper service VUF)
     + Encrypted TXNs: hashing to the field (IDs) and to the curve, and HMAC-SHA2-256 for deriving the one-time pad
-    + Noise protocol: the handshake hash and HKDF-SHA2-256
-    + RSA2048 PKCS#1 v1.5 signatures, for keyless accounts
+    + Noise protocol: the handshake hash and HKDF-SHA2-256 (P2P networking and node telemetry)
+    + RSA2048 PKCS#1 v1.5 signatures, for keyless accounts and the pepper service
     + WebAuthn Passkey signatures, for hashing the client data and the signed message
     + SLH-DSA-SHA2-128s signatures (internally)
     + Wallet: the BIP-39 mnemonic checksum, and PBKDF2-HMAC-SHA2-256 for the browser extension's password
-    + Smart contract precompiles: SHA2-256, and hashing to BLS12-381 and BN254
+    + Smart contract precompiles: SHA2-256, and hashing to BLS12-381
  - **SHA2-512**
     + Ed25519 signatures (internally)
     + Wallet: PBKDF2-HMAC-SHA2-512 for BIP-39 mnemonic-to-seed, and HMAC-SHA2-512 for SLIP-0010 derivation of Ed25519 and SLH-DSA keys
+    + TS SDK: HMAC-SHA2-512, for BIP-32 derivation of secp256k1 keys
     + Keyless pepper service, for SLIP-0010-style derivation of peppers from the master pepper
-    + Confidential assets: Fiat-Shamir in the $\Sigma$-protocols, deriving keyless decryption keys, and HKDF-SHA2-512 for backing up decryption keys
+    + Confidential assets: Fiat-Shamir in the $\Sigma$-protocols, deriving keyless decryption keys, and HKDF-SHA2-512 for backing up the decryption keys of keyless accounts (under their Ed25519 backup key)
+    + Node telemetry: HMAC-SHA2-512, for the telemetry service's JWTs (HS512)
     + Smart contract precompiles: SHA2-512, and hashing to Ristretto255 points and scalars
  - **SHAKE128 and SHAKE256**
     + ML-DSA-44 signatures (internally)
@@ -334,137 +401,64 @@ Your thoughts or comments are welcome on this thread[^discussion-thread].
     + Fiat-Shamir in Bulletproofs (confidential assets and the precompile)
     + Fiat-Shamir in our PVSS and ZK range proof implementations (DKG for randomness and encrypted TXNs)
  - **Keccak-256**
+    + Derivable account abstraction, for Ethereum accounts: hashing the signed message and deriving the Ethereum address
     + Smart contract precompile
  - **BLAKE2b-512 and BLAKE2b-256**
     + Wallet: Argon2i memory-hard hashing of the mobile wallet's password
+    + Derivable account abstraction, for Sui accounts: deriving the Sui address and hashing the signed message (BLAKE2b-256 only)
     + Smart contract precompile (BLAKE2b-256 only)
- - **Blake3**
-    + Fingerprinting DKG public parameters
- - **RIPEMD-160 and SipHash**
-    + Smart contract precompiles
+ - **Blake3** (unkeyed hash mode, 256-bit output)
+    + Fingerprinting the DKG public parameters and the encrypted TXN digest key files loaded at startup, so operators can check every validator loaded the same files (for monitoring only)
+ - **RIPEMD-160**
+    + Smart contract precompile
  - **Poseidon-BN254**
     + Keyless accounts: address derivation (the identity commitment), the OIDC nonce, and hashing the public inputs (including the JWK)
  - **Ed25519**
     + Account signatures: single-key, multi-key and Ledger-protected accounts
-    + Keyless accounts: ephemeral key signatures and the training wheels signature
+    + Keyless accounts: ephemeral key signatures and the training wheels signature (also verified by the pepper service)
+    + Derivable account abstraction, for Solana and Sui accounts
+    + Wallet: the Ed25519 half of Aptos Connect's keyless + Ed25519 MultiKey backup accounts
     + Encrypted TXNs, for signing each ciphertext
     + Confidential assets, for deriving the decryption key from a signature
-    + Smart contract precompile
+    + Smart contract precompiles: Ed25519 and MultiEd25519 signature verification
  - **X25519**
-    + Noise protocol, for key exchange between validators and full nodes
+    + Noise protocol, for key exchange between validators and full nodes, and for authenticating nodes to the telemetry service
     + Wallet: NaCl box encryption of the mobile wallet's deep-link channel with dapps
  - **Ristretto255**
     + Confidential assets: Twisted ElGamal encryption, $\Sigma$-protocols and Bulletproofs
     + Smart contract precompile
  - **secp256k1**
     + ECDSA account signatures
+    + Derivable account abstraction, for Ethereum accounts (public key recovery)
     + Smart contract precompile, for public key recovery
  - **secp256r1 (NIST P-256)**
     + ECDSA signatures, for WebAuthn Passkey accounts
  - **BLS12-381**
-    + BLS multisignatures: consensus votes, QCs, batch and commit signatures, JWK consensus
+    + BLS multisignatures: consensus votes, QCs, batch and commit signatures, JWK consensus, DKG transcripts, randomness augmented data
     + Keyless pepper service, for the BLS-based VUF
     + On-chain randomness: the DAS weighted PVSS and the Pinkas weighted VUF
     + Encrypted TXNs: batch threshold encryption and its "chunky" DKG (chunked ElGamal, KZG commitments, DeKART range proofs)
-    + Smart contract precompiles: arithmetic and BLS multisignature verification
+    + Smart contract precompiles: arithmetic, and BLS multisignature verification, aggregation and proof-of-possession verification
  - **BN254**
-    + Groth16 ZKPs, for keyless accounts
+    + Groth16 ZKPs, for keyless accounts (also verified by the pepper service)
     + Smart contract precompile
  - **RSA2048 PKCS#1 v1.5**
     + Keyless accounts, for verifying the OIDC provider's JWT signature
+    + Keyless pepper service, for verifying the JWT before computing a pepper
  - **SLH-DSA-SHA2-128s** (**plausibly PQ**)
     + Account signatures (the mobile wallet can create these accounts)
  - **ML-DSA-44** (**plausibly PQ**)
     + Account signatures
  - **AES-256-GCM**
-    + Noise protocol, for encrypting P2P traffic
+    + Noise protocol, for encrypting P2P traffic and node telemetry authentication
  - **AES-128-GCM**
     + Encrypted TXNs, for encrypting the payload
  - **XSalsa20 + Poly1305**
     + Wallet: vault encryption, the browser extension's confidential asset key vault, and the mobile wallet's deep-link channel
  - **XChaCha20 + Poly1305**
-    + Confidential assets, for backing up decryption keys
-
-### By feature
-
- - **Account addresses:**
-    + SHA3-256
-    + Poseidon-BN254, for keyless accounts
- - **Transaction signing messages and hashes:**
-    + SHA3-256
- - **Ed25519 accounts:**
-    + Ed25519 signatures (with SHA2-512 hashing)
- - **secp256k1 accounts:**
-    + ECDSA-over-secp256k1 signatures (with SHA3-256 hashing)
- - **WebAuthn Passkey accounts:**
-    + ECDSA-over-secp256r1 signatures (with SHA2-256 hashing)
-    + SHA3-256, for the challenge
- - **Keyless accounts:**
-    + Groth16-over-BN254 ZKPs
-    + Poseidon-BN254, for address derivation, the nonce and public inputs hashing
-    + Ed25519 signatures, for the ephemeral keys and the training wheels
-    + RSA2048 PKCS#1 v1.5 signatures (with SHA2-256 hashing), for verifying JWTs
-    + BLS-over-BLS12-381 multisignatures, for JWK consensus
- - **Keyless pepper service:**
-    + BLS-over-BLS12-381 VUF (with SHA2-256 hashing to the curve)
-    + SHA3-512, for deriving the VUF secret key
-    + SHA3-256, for deriving the master pepper
-    + HMAC-SHA2-512, for deriving peppers
- - **PQ accounts:**
-    + **Plausibly PQ:** SLH-DSA-SHA2-128s signatures (with SHA2-256 hashing)
-    + **Plausibly PQ:** ML-DSA-44 signatures (with SHAKE128 and SHAKE256 hashing)
- - **Wallet key derivation:**
-    + SHA2-256, for the BIP-39 checksum
-    + PBKDF2-HMAC-SHA2-512, for BIP-39 mnemonic-to-seed
-    + HMAC-SHA2-512, for SLIP-0010 derivation of Ed25519 and SLH-DSA keys
- - **Wallet vault:**
-    + PBKDF2-HMAC-SHA2-256, for the browser extension's password
-    + Argon2i (with BLAKE2b-512 and BLAKE2b-256 hashing), for the mobile wallet's password
-    + XSalsa20 + Poly1305, for encryption
- - **Wallet deep-link channel with dapps (mobile):**
-    + X25519
-    + XSalsa20 + Poly1305
- - **Confidential assets:**
-    + Ristretto255, for Twisted ElGamal encryption and Bulletproofs
-    + SHA2-512, for Fiat-Shamir in the $\Sigma$-protocols
-    + Bulletproofs, for range proofs
-        + STROBE-128/1600, for Fiat-Shamir
-        + SHA3-512, for the Pedersen generator $H$
-    + Decryption key derivation:
-        + Ed25519 signatures over a SHA3-256 hash
-        + SHA2-512, for keyless accounts
-    + Decryption key backups:
-        + HKDF-SHA2-512
-        + XChaCha20 + Poly1305
- - **Consensus:**
-    + BLS-over-BLS12-381 multisignatures (with SHA2-256 hashing to the curve)
-    + SHA3-256, for block, batch and transaction IDs, vote and QC digests, and leader election
- - **On-chain randomness:**
-    + BLS12-381, for the DAS weighted PVSS and the Pinkas weighted VUF
-    + STROBE-128/1600, for Fiat-Shamir
-    + SHA3-256, for deriving the per-block seed
-    + Blake3, for fingerprinting DKG public parameters
- - **Encrypted TXNs:**
-    + BLS12-381, for batch threshold encryption and the "chunky" DKG (chunked ElGamal, KZG commitments and DeKART range proofs)
-    + STROBE-128/1600, for Fiat-Shamir in the DKG
-    + SHA2-256, for hashing to the field and to the curve
-    + HMAC-SHA2-256, for deriving the one-time pad
-    + AES-128-GCM, for encrypting the payload
-    + Ed25519 signatures, for signing each ciphertext
- - **State storage and state sync:**
-    + SHA3-256, for the state Merkle tree and transaction accumulator
-    + BLS-over-BLS12-381 multisignatures, for verifying ledger info signatures
- - **P2P networking (Noise protocol):**
-    + X25519
-    + AES-256-GCM
-    + SHA2-256 (with HKDF-SHA2-256)
- - **Smart contract precompiles:**
-    + BN254, BLS12-381 and Ristretto255 arithmetic
-    + Ed25519 signature verification
-    + ECDSA-over-secp256k1 public key recovery
-    + BLS-over-BLS12-381 multisignature verification
-    + Bulletproofs-over-Ristretto255 (with STROBE-128/1600 for Fiat-Shamir)
-    + RIPEMD-160, SHA2-256, SHA2-512, SHA3-256, SHA3-512, BLAKE2b-256, Keccak-256 and SipHash
+    + Confidential assets, for backing up the decryption keys of keyless accounts that have an Ed25519 backup key
+ - **TLS (via OpenSSL)**
+    + Fetching OIDC providers' JWKs: validators (for JWK consensus) and the pepper service
 
 ## Appendix: Rotating Petra accounts to 2-out-of-2 PQ accounts
 
