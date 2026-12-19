@@ -460,6 +460,61 @@ Your thoughts or comments are welcome on this thread[^discussion-thread].
  - **TLS (via OpenSSL)**
     + Fetching OIDC providers' JWKs: validators (for JWK consensus) and the pepper service
 
+### SDK support
+
+These are the features from [above](#by-feature) whose cryptography the [TypeScript SDK](https://github.com/aptos-labs/aptos-ts-sdk) implements:
+
+ - <span style="color:#859900; font-weight:700">Accounts</span>
+    + **Account addresses:** SHA3-256 and, for keyless accounts, Poseidon-BN254
+    + **Transaction signing messages and hashes:** SHA3-256
+    + **Ed25519 accounts:** Ed25519, including MultiEd25519 accounts
+    + **secp256k1 accounts:** ECDSA-over-secp256k1
+    + **MultiKey accounts:** any combination of the supported keys (e.g., keyless and Ed25519)
+    + **Keyless accounts:** Poseidon-BN254, Ed25519 ephemeral signatures and Groth16-over-BN254 proof verification
+        + Not implemented: verifying the JWT's RSA signature (the SDK only hashes the JWK into the public inputs)
+    + **Derivable account abstraction:** only the generic parts, i.e., SHA3-256 for deriving addresses and signing digests
+        + Not implemented: the Ethereum, Solana and Sui signature verification, which happens on chain
+    + **PQ accounts:** SLH-DSA-SHA2-128s only
+        + Not implemented: ML-DSA-44
+ - <span style="color:#859900; font-weight:700">Wallet</span>
+    + **Key derivation:** BIP-39, SLIP-0010 (Ed25519 and SLH-DSA keys) and BIP-32 (secp256k1 keys)
+ - <span style="color:#859900; font-weight:700">Consensus / validators</span>
+    + **Encrypted TXNs:** client-side encryption only (BLS12-381, HKDF-SHA2-256, AES-128-GCM and Ed25519)
+ - <span style="color:#859900; font-weight:700">Smart contracts</span>
+    + **Confidential assets:** all of it, in the separate `@aptos-labs/confidential-asset` package (Bulletproofs are implemented in WASM)
+
+Not supported:
+ - **WebAuthn Passkey accounts:** the SDK only serializes WebAuthn signatures; it does not implement the challenge computation or the ECDSA-over-secp256r1 verification.
+ - **Keyless pepper service:** the SDK fetches peppers but does not verify the VUF output.
+ - Everything that only validators, full nodes or the wallet do: the wallet's vault and deep-link channel, consensus, on-chain randomness, state storage, precompiles, governance, P2P networking and node telemetry.
+
+### Wallet support
+
+These are the features from [above](#by-feature) that [Petra](https://petra.app) supports, mostly by calling into the TypeScript SDK:
+
+ - <span style="color:#859900; font-weight:700">Accounts</span>
+    + **Account addresses** and **transaction signing messages and hashes**
+    + **Ed25519 accounts:** including Ledger-protected accounts and Keystone (air-gapped) accounts
+    + **secp256k1 accounts:** imported private keys only (the wallet never derives secp256k1 keys from a mnemonic)
+    + **Keyless accounts**
+    + **PQ accounts:** SLH-DSA-SHA2-128s only, created by the mobile wallet (behind a feature flag)
+        + Not implemented: ML-DSA-44
+ - <span style="color:#859900; font-weight:700">Wallet</span>
+    + **Key derivation:** BIP-39 and SLIP-0010
+    + **Vault:** PBKDF2-HMAC-SHA2-256 (browser extension) or Argon2i (mobile), and XSalsa20 + Poly1305
+    + **Deep-link channel with dapps:** mobile only
+    + **MultiKey accounts:** Aptos Connect backup keys and send-to-email escrows
+ - <span style="color:#859900; font-weight:700">Consensus / validators</span>
+    + **Encrypted TXNs:** client-side encryption, via the SDK
+ - <span style="color:#859900; font-weight:700">Smart contracts</span>
+    + **Confidential assets:** via the SDK's confidential asset package, including on-chain decryption key backups (mobile) and a locally-encrypted decryption key vault (browser extension)
+
+Not supported:
+ - **WebAuthn Passkey accounts**
+ - **Derivable account abstraction**
+ - **Keyless pepper service:** the wallet fetches peppers but does not verify the VUF output.
+ - Everything that only validators and full nodes do: consensus, on-chain randomness, state storage, precompiles, governance, P2P networking and node telemetry.
+
 ## Appendix: Rotating Petra accounts to 2-out-of-2 PQ accounts
 
 We want to let [Petra](https://petra.app) users rotate an existing Ed25519 account to a **2-out-of-2 hybrid account**: a MultiKey account whose transactions need both an Ed25519 signature and an SLH-DSA-SHA2-128s signature[^aip-137].
