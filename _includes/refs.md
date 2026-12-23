@@ -668,6 +668,8 @@
 
 [^BKSW20]: **A note on the low order assumption in class group of an imaginary quadratic number fields**, by Karim Belabas and Thorsten Kleinjung and Antonio Sanso and Benjamin Wesolowski, *in Cryptology ePrint Archive, Report 2020/1310*, 2020, [[URL]](https://eprint.iacr.org/2020/1310)
 
+[^BKTplus25]: **CausalPFN: Amortized Causal Effect Estimation via In-Context Learning**, by Vahid Balazadeh and Hamidreza Kamkari and Valentin Thomas and Benson Li and Junwei Ma and Jesse C. Cresswell and Rahul G. Krishnan, 2025, [[URL]](https://arxiv.org/abs/2506.07918)
+
 [^BKW25e]: **Threshold Public-Key Encryption:  Definitions, Relations, and {CPA}-to-{CCA} Transforms**, by Chris Brzuska and Michael Klooß and Ivy K. Y. Woo, *in Cryptology {ePrint} Archive, Paper 2025/1665*, 2025, [[URL]](https://eprint.iacr.org/2025/1665)
 
 [^BKZZ20]: **Crowd Verifiable Zero-Knowledge and End-to-end Verifiable Multiparty Computation**, by Foteini Baldimtsi and Aggelos Kiayias and Thomas Zacharias and Bingsheng Zhang, *in Cryptology ePrint Archive, Report 2020/711*, 2020, [[URL]](https://eprint.iacr.org/2020/711)
@@ -833,6 +835,8 @@
 [^BS22e]: **LaBRADOR}: Compact Proofs for {R1CS} from Module-{SIS**, by Ward Beullens and Gregor Seiler, *in Cryptology {ePrint} Archive, Paper 2022/1341*, 2022, [[URL]](https://eprint.iacr.org/2022/1341)
 
 [^BS23]: **A Graduate Course in Applied Cryptography**, by Dan Boneh and Victor Shoup, 2023, [[URL]](https://crypto.stanford.edu/~dabo/cryptobook/BonehShoup_0_6.pdf)
+
+[^BSB22]: **Recursion over Public-Coin Interactive Proof Systems; Faster Hash Verification**, by Alexandre Belling and Azam Soleimanian and Olivier Bégassat, *in Cryptology {ePrint} Archive, Paper 2022/1072*, 2022, [[URL]](https://eprint.iacr.org/2022/1072)
 
 [^BSKD22e]: **Zef: Low-latency, Scalable, Private Payments**, by Mathieu Baudet and Alberto Sonnino and Mahimna Kelkar and George Danezis, *in Cryptology ePrint Archive, Paper 2022/083*, 2022, [[URL]](https://eprint.iacr.org/2022/083)
 
