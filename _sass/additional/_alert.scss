@@ -13,6 +13,13 @@
     border-radius: map-get($base, border-radius);
   }
 
+  p.info[title]::before {
+    content: attr(title) " ";
+    font-weight: bold;
+    color: $blue;
+    margin-right: map-get($spacers, 1);
+  }
+
   /* {: .info} right before a list boxes the list itself; keep the box aligned with paragraphs and the bullets inside it */
   ul.info, ol.info {
     margin-left: 0;
@@ -29,11 +36,33 @@
     }
   }
 
-  p.warning {
+  p.warning, ul.warning, ol.warning {
     padding: map-get($spacers, 2) map-get($spacers, 3);
     background-color: rgba($yellow, .1);
     border: 1px solid $yellow;
     border-radius: map-get($base, border-radius);
+  }
+
+  /* Optional heading inside the box, styled like p.note's "Note:": {: .warning title="Caution:"} */
+  p.warning[title]::before {
+    content: attr(title) " ";
+    font-weight: bold;
+    color: $yellow;
+    margin-right: map-get($spacers, 1);
+  }
+
+  ul.warning, ol.warning {
+    margin-left: 0;
+    padding-left: map-get($spacers, 3) + map-get($spacers, 4);
+
+    &[title]::before {
+      content: attr(title);
+      display: block;
+      font-weight: bold;
+      color: $yellow;
+      margin-left: -(map-get($spacers, 4));
+      margin-bottom: map-get($spacers, 1);
+    }
   }
 
   p.error {
@@ -68,6 +97,9 @@
       font-weight: bold;
       color: $blue;
       margin-right: map-get($spacers, 1);
+    }
+    &[title]::before {
+      content: attr(title) " ";
     }
   }
 

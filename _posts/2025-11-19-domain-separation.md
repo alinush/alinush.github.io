@@ -25,8 +25,7 @@ $</div> <!-- $ -->
 
 ## For hashing
 
-{: .todo}
-Explain Aptos's strategy.
+See [Aptos's AIP-148](https://github.com/aptos-foundation/AIPs/blob/main/aips/aip-148-domain-separation-practices.md) on domain-separation practices.
 
 ## For proof systems
 
