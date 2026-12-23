@@ -1,15 +1,21 @@
 {%- include snippets/get-sources.html -%}
 {%- assign _sources = __return -%}
 <script>
-  window.Lazyload.js('{{ _sources.mermaid }}', function() {
-    mermaid.initialize({
-      startOnLoad: false,
-      themeVariables: {
-        fontSize: '13px'
-      }
+  (function () {
+    var nodes = document.querySelectorAll('.language-mermaid');
+    if (nodes.length === 0) { return; }
+    var resolveMermaid;
+    window.mermaidDone = new Promise(function (resolve) {
+      resolveMermaid = resolve;
     });
-    mermaid.run({
-      nodes: document.querySelectorAll('.language-mermaid')
+    window.Lazyload.js('{{ _sources.mermaid }}', function() {
+      mermaid.initialize({
+        startOnLoad: false,
+        themeVariables: {
+          fontSize: '13px'
+        }
+      });
+      Promise.resolve(mermaid.run({ nodes: nodes })).then(resolveMermaid, resolveMermaid);
     });
-  });
+  })();
 </script>

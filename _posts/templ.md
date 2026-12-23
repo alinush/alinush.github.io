@@ -13,8 +13,8 @@ permalink: TODO
 #    src: /pictures/.jpg
 ---
 
-{: .info}
-**tl;dr:** Write an intro paragraph here.
+{: .info title="tl;dr:"}
+Write an intro paragraph here.
 
 <!--more-->
 

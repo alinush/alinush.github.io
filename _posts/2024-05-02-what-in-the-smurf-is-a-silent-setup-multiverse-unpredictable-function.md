@@ -27,7 +27,7 @@ $$</p>
 Why do we care about **threshold verifiable unpredictable functions (VUFs)**?
 Because the most efficient designs for distributed randomness beacons[^vdf] rely on them!
 Yet, all practical threshold VUFs require an expensive DKG phase between the beacon nodes (e.g., BLS[^BLS01]).
-This DKG must be run (1) when the beacon is first deployed and (2) when nodes enter or leave the distributed deployment (e.g., via a DKG-like [secret resharing scheme](/2024/04/26/How-to-reshare-a-secret.html)).
+This DKG must be run (1) when the beacon is first deployed and (2) when nodes enter or leave the distributed deployment (e.g., via a DKG-like [secret resharing scheme](/dkr)).
 
 Today, several beacon protocols based on threshold VUFs incur this expensive DKG phase (e.g., Aptos Roll[^roll], drand[^drand], Flow[^flow], Sui[^sui]). 
 This makes it intriguing (and potentially-useful) to consider the possibility of a **silent setup threshold VUF**: a scheme that avoids the need for a DKG!

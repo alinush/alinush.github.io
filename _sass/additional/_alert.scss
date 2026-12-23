@@ -13,6 +13,13 @@
     border-radius: map-get($base, border-radius);
   }
 
+  p.info[title]::before {
+    content: attr(title) " ";
+    font-weight: bold;
+    color: $blue;
+    margin-right: map-get($spacers, 1);
+  }
+
   /* {: .info} right before a list boxes the list itself; keep the box aligned with paragraphs and the bullets inside it */
   ul.info, ol.info {
     margin-left: 0;
@@ -29,11 +36,33 @@
     }
   }
 
-  p.warning {
+  p.warning, ul.warning, ol.warning {
     padding: map-get($spacers, 2) map-get($spacers, 3);
     background-color: rgba($yellow, .1);
     border: 1px solid $yellow;
     border-radius: map-get($base, border-radius);
+  }
+
+  /* Optional heading inside the box, styled like p.note's "Note:": {: .warning title="Caution:"} */
+  p.warning[title]::before {
+    content: attr(title) " ";
+    font-weight: bold;
+    color: $yellow;
+    margin-right: map-get($spacers, 1);
+  }
+
+  ul.warning, ol.warning {
+    margin-left: 0;
+    padding-left: map-get($spacers, 3) + map-get($spacers, 4);
+
+    &[title]::before {
+      content: attr(title);
+      display: block;
+      font-weight: bold;
+      color: $yellow;
+      margin-left: -(map-get($spacers, 4));
+      margin-bottom: map-get($spacers, 1);
+    }
   }
 
   p.error {
@@ -69,6 +98,9 @@
       color: $blue;
       margin-right: map-get($spacers, 1);
     }
+    &[title]::before {
+      content: attr(title) " ";
+    }
   }
 
   p.smallnote {
@@ -81,6 +113,60 @@
       font-weight: bold;
       color: $gray;
       margin-right: map-get($spacers, 1);
+    }
+  }
+
+  details.note, details.smallnote, details.success, details.violet {
+    margin: map-get($spacers, 3) 0;
+    padding: map-get($spacers, 2) map-get($spacers, 3);
+    border-radius: map-get($base, border-radius);
+
+    & > summary {
+      cursor: pointer;
+    }
+
+    &[open] > summary {
+      margin-bottom: map-get($spacers, 2);
+    }
+
+    & > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  details.note {
+    background-color: rgba($blue, .1);
+    border: 1px solid $blue;
+
+    & > summary {
+      color: $blue;
+    }
+  }
+
+  details.smallnote {
+    background-color: rgba($gray, .025);
+    border: 1px solid rgba($gray, .1);
+
+    & > summary {
+      color: $gray;
+    }
+  }
+
+  details.success {
+    background-color: rgba($green, .1);
+    border: 1px solid $green;
+
+    & > summary {
+      color: $green;
+    }
+  }
+
+  details.violet {
+    background-color: rgba(#6c71c4, .1);
+    border: 1px solid #6c71c4;
+
+    & > summary {
+      color: #6c71c4;
     }
   }
 
