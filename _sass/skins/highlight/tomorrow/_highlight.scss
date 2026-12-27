@@ -18,6 +18,9 @@ pre.lineno {
   .cm  { color: $highlight-comment; } /* Comment.Multiline */
   .cp  { color: $highlight-comment; } /* Comment.Preproc */
   .c1  { color: $highlight-comment; } /* Comment.Single */
+  .cd  { color: $highlight-comment; } /* Comment.Doc */
+  .ch  { color: $highlight-comment; } /* Comment.Hashbang */
+  .cpf { color: $highlight-comment; } /* Comment.PreprocFile */
   .cs  { color: $highlight-comment; } /* Comment.Special */
   .gd  { color: $highlight-red; } /* Generic.Deleted */
   .ge  { font-style: italic; } /* Generic.Emph */

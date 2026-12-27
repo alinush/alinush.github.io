@@ -750,3 +750,21 @@ $bottom-row-scale: .85;
 // worse. Same green/red as the post's inline-colored numbers.
 .x-better { color: #15803d; }
 .x-worse  { color: #dc2626; }
+
+// Bump code block font size by +1px over the theme default
+// (font-size-xs: .7rem = 11.2px -> 12.2px) without affecting inline `code`.
+.article__content pre > code {
+  font-size: calc(#{map-get($base, font-size-xs)} + 1px);
+}
+
+// Inline `code` inside headings: _reset.scss sets a root-relative `0.7rem`
+// (11.2px), which looks tiny next to 1.5rem-2.5rem headings. Scale relative to
+// the heading instead so Menlo matches the surrounding sans-serif cap-height.
+.article__content {
+  h1, h2, h3, h4, h5, h6 {
+    code {
+      font-size: 0.88em;
+      padding: 0.08em 0.28em;
+    }
+  }
+}

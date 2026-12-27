@@ -1,25 +1,16 @@
 ## Writing style
 
-Each sentence on a separate line in the text file, for easier git diff'ing.
-Define often used notation as LaTeX macros.
-**Minimally invasive editing:** When editing existing writing (e.g., `tl;dr`s, intros, sections), preserve the original sentences verbatim whenever possible; prefix, splice or append new content instead of rewriting existing phrasing, and stick to the post's existing terminology rather than introducing new synonyms.
+- Put each sentence on a separate line in Markdown source (easier git diffs).
+- **Minimally invasive editing:** When editing existing prose (`tl;dr`s, intros, sections), preserve the original sentences verbatim whenever possible; prefix, splice or append instead of rewriting, and stick to the post's existing terminology.
 
 ## Author's voice
 
 Write in Alin's actual voice (a candid, opinionated working cryptographer's public notebook), **never** in generic LLM prose.
 
-### Tone & personality
+### Tone & structure
 - **Direct, peer-to-peer, zero PR:** Speak like a cryptographer talking to peers or leaving notes for your future self. Be blunt when you have a view (*"Never implement one."*, *"Annoying."*, *"Nope."*, *"Good luck."*), and openly honest about gaps, uncertainties and work in progress (`AFAICT`, `IIUC`, `IMO`, `"I think?"`, `"Not sure yet"`, visible `{: .todo}` boxes).
-- **Dry, understated humor:** Occasional deadpan remarks, playful parentheticals or witty footnotes (`"(If done right.)"`, `"(Fair.)"`, `"#shameless-plug"`), never forced jokes or cheerleading.
-- **Plainspoken vocabulary & shorthand:** Prefer everyday words (`folks`, `a bunch of`, `stuff`, `vanilla`, `tricky`, `weird`, `silly`, `baptize`, `obviate`) and standard researcher shorthand inline (`e.g.,`, `i.e.,`, `a.k.a.,`, `s.t.`, `w.r.t.`, `iff.`, `b.c.`, `# of`).
-
-### Structure, rhythm & pedagogy
-- **Openings:** Start directly with a short, crisp `{: .info title="tl;dr:"}` callout (1--3 sentences) + `<!--more-->` + the hidden LaTeX macro block, then jump straight into `## Preliminaries` / `## Notation` or the core idea. Never write throat-clearing intros (*"In today's rapidly evolving..."*, *"This is the first post in a planned series..."*, *"Let's dive in"*).
-- **Short, punchy cadence:** Keep paragraphs short (1--4 sentences, one sentence per line in source) with occasional standalone 1-sentence verdicts. Omit the Oxford comma (`"A, B and C"`).
-- **Bullets over bloated prose:** Favor compact, asymmetric nested lists (` - `, `    + `, `        * `) with inline `$\Rightarrow$` / `$\Leftrightarrow$` arrows to chain logical implications. Do **not** force every bullet into a uniform `- **Label:** Two-sentence explanation.` listicle template.
-- **Rhetorical moves:** Drive flow with short questions (`How?`, `Why?`, `How come?`, `**Q:**` / `**A:**`), `Unfortunately, ...` / `Fortunately, ...` pivots, and frequent parenthetical asides (including standalone full-sentence parentheticals like `(We make this precise below.)`).
-- **Intuition & concrete examples first:** Introduce a tiny concrete example, naive strawman or real attack before the general formalism. Ground theory in real engineering details, pitfalls and concrete numbers whenever relevant.
-- **Endings:** Stop when the technical content ends. Keep `## Conclusion` / `### Future work` brief, pragmatic and unsentimental (never write a generic wrap-up essay summarizing what the post just said). End with:
+- **Plainspoken vocabulary & dry humor:** Prefer everyday words (`folks`, `a bunch of`, `stuff`, `vanilla`, `tricky`, `weird`, `silly`, `baptize`, `obviate`), inline researcher shorthand (`e.g.,`, `i.e.,`, `a.k.a.,`, `s.t.`, `w.r.t.`, `iff.`, `b.c.`, `# of`) and occasional deadpan parentheticals/footnotes (`"(If done right.)"`, `"(Fair.)"`, `"#shameless-plug"`).
+- **Openings & endings:** Start directly with a crisp `{: .info title="tl;dr:"}` callout (1--3 sentences) + `<!--more-->` + hidden LaTeX macro block, then jump into `## Preliminaries` / `## Notation` or the core idea (no throat-clearing intros like *"In today's rapidly evolving..."* or *"Let's dive in"*). Stop when the technical content ends; keep `## Conclusion` / `### Future work` brief and unsentimental, ending with:
   ```markdown
   ## References
 
@@ -27,112 +18,76 @@ Write in Alin's actual voice (a candid, opinionated working cryptographer's publ
 
   {% include refs.md %}
   ```
+- **Cadence & lists:** Keep paragraphs short (1--4 sentences) with occasional standalone 1-sentence verdicts, omit the Oxford comma (`"A, B and C"`), and favor compact asymmetric nested lists (` - `, `    + `, `        * `) with inline `$\Rightarrow$` / `$\Leftrightarrow$` arrows over uniform `- **Label:** Two-sentence explanation.` listicles.
+- **Pedagogy & flow:** Lead with a tiny concrete example, strawman or attack before the general formalism. Drive flow with short questions (`How?`, `Why?`, `How come?`, `**Q:**` / `**A:**`), `Unfortunately, ...` / `Fortunately, ...` pivots and short parenthetical asides.
 
-### Formatting & punctuation habits
-- **No dashes (`—` or `-- ... --`) as parentheticals:** Avoid `—` and `-- ... --` in prose; use parentheses `(e.g., ...)`, colons `: e.g., ...`, semicolons `;` or `$\Rightarrow$`, or split into separate short paragraphs.
-- **Emphasis:** Prefer `_underscores_` for italics (and `_"..."_` for quoted text); use `**bold**` for newly-defined terms, contrast words (`**not**`, `**only**`, `**all**`) and occasional mid-word emphasis (`can**not**`, `**re**-aggregate`).
-- **Callouts & emojis:** Use Kramdown IAL callouts (`{: .info}`, `{: .note}`, `{: .smallnote}`, `{: .warning}`, `{: .error}`, `{: .todo}`, `{: .definition}`). Keep emojis minimal (`👇👇` in References, occasional `⭐️` in frontmatter or `✅`/`❌` in tables -- never emoji-prefixed headings or bullets).
-- **Natural micro-habits (use lightly, don't caricature):** Hyphenated `-ly` modifiers (`honestly-generated`, `potentially-useful`, `slightly-smaller`), lowercase `e.g.,` / `i.e.,` starting bullets, and trailing `?` on tentative thoughts.
+### Formatting & punctuation
+- **No dashes (`—` or `-- ... --`) as parentheticals:** Use parentheses `(e.g., ...)`, colons `: e.g., ...`, semicolons `;`, `$\Rightarrow$`, or split into separate short sentences.
+- **Emphasis & callouts:** Use `_underscores_` for italics (`_"..."_` for quotes), `**bold**` for newly-defined terms and contrast words (`**not**`, `**only**`, `**all**`, `can**not**`), and Kramdown IAL callouts (`{: .info}`, `{: .note}`, `{: .smallnote}`, `{: .warning}`, `{: .error}`, `{: .todo}`, `{: .definition}`). Keep emojis minimal (`👇👇` in References, occasional `⭐️`/`✅`/`❌` — never emoji-prefixed headings or bullets).
+- **Light micro-habits:** Hyphenated `-ly` modifiers (`honestly-generated`, `potentially-useful`), pluralizing code/math tokens with `'s` (`` `Type`'s ``, `$H$'s` — never "fix" to `` `Type`s ``), lowercase `e.g.,`/`i.e.,` starting bullets and trailing `?` on tentative thoughts.
 
 ### LLM slop to avoid
-- No Unicode em-dashes (`—`), `-- ... --` interjections, or repetitive *"Not just X — it's Y"* / *"It's not about X, it's about Y"* structures.
-- No preachy absolutes (*"In formal verification, you should **never**..."*, *"What you _do_ need to..."*), theatrical verbs (*"dumping ... into a single file"*), or cute parenthetical quips (*"(checking that is Lean's kernel's job)"*). Prefer grounded practitioner phrasing (*"In many cases, you **do not** want to..."*, *"What you _do_ often want to..."*, *"tend to not cleanly separate..."*).
-- Don't over-explain in verbose parentheticals what a crisp mathematical phrase covers (e.g., *"implicit in $j$'s binary expansion"* rather than spelling out every left/right half check); break long parentheticals into separate short sentences.
-- No AI buzzwords: *"delve"*, *"tapestry"*, *"paramount"*, *"pivotal"*, *"seamlessly"*, *"game-changer"*, *"underscore"*, *"it is worth noting that"*, *"machinery"*, *"landscape"*.
-- No diplomatic "both-sides" hedging or fake omniscience.
-- No uniform, overly-polished bold-label bullet templates.
+- **No poetic/metaphorical prose for code or algorithms:** State literally what the code does (*"At `d = 0`, it hashes the leaf; at `d + 1`, it recurses..."*), never flowery narrative (*"mirrors `prove`'s descent down the bits of `j` and hashes back up on the way out"*).
+- **No preachy absolutes, theatrics or cute quips:** Avoid *"you should **never**..."*, *"dumping ... into a single file"*, *"(checking that is Lean's kernel's job)"*, *"Not just X — it's Y"* contrasts, diplomatic hedging and AI buzzwords (*"delve"*, *"tapestry"*, *"paramount"*, *"pivotal"*, *"seamlessly"*, *"game-changer"*, *"underscore"*, *"it is worth noting that"*, *"machinery"*, *"landscape"*).
+- **Precision & plain grammar:** Use exact technical terms (*"instantiates"*, not *"bundled/packages into"*), avoid needless hyphenation (*"Merkle tree"*, not *"Merkle-tree"*), drop redundant adjectives (*"cached Merkle tree"* once caching is explained) and don't cram unrelated caveats (e.g., spec limitations + type safety) into one sentence. Break verbose parentheticals into separate short sentences (or use a crisp math phrase like *"implicit in $j$'s binary expansion"*). Proofread for literal grammar (no broken subjects like *"In the `d + 1` arm, `d` is not checking..."* or uncountable slips like *"a ... work"*).
+
+## Writing Lean / formalization posts
+
+### Exposition & pacing
+- **Zero forward references:** Never mention a type, signature, keyword, leading-dot shorthand (`.leaf`/`.node`) or Lean construct before introducing it (e.g., define `MerkleHashInput` *before* `H : MerkleHashInput α Digest → Digest`; don't write `section ... end` before `end` appears; don't explain security loopholes with Lean code before `Construction.lean`).
+- **Plain-English overview before code:** State what a type stores or what inputs/outputs a function takes before showing its Lean code. When a snippet nests two concepts (e.g., `Vector.ofFn` + an inline lambda), explain the outer one on its own first.
+- **Structure & signatures:** Use `## <Role>: <description>` for top-level file walkthroughs (`## Spec: ...`, `## Construction: ...`, `## Proofs: ...`, `## Audit: ...`) and one `###` subsection per type or algorithm (`### Data type: \`Name\``, `### Algorithm: \`name\``). Promote key standalone type signatures (like `H : MerkleHashInput α Digest → Digest`) to their own fenced `lean` block.
+- **Concrete, on-domain explanations:** Explain Lean mechanics at the type level (*"`v[idx]` requires a compile-time bounds proof"*) rather than abstract PL theory (totality), and avoid meandering about hypothetical Rust rewrites. Never tell the reader to *"notice"* something invisible in the printed code, and never cite off-domain examples that contradict the crypto type (e.g., *"function types"* when explaining `Digest`).
+
+### Collapsible `<details class="violet">` boxes
+- Put beginner Lean syntax details inside `<details class="violet" markdown="1"><summary>Lean syntax details (click to expand 👇)</summary> ... </details>`. Keep design rationales and crypto/modeling tradeoffs in main paragraphs.
+- Keep boxes short (2--4 sentences in short paragraphs; split multi-definition blocks into separate code + `<details>` boxes rather than one giant box).
+- Explicitly cover non-obvious syntax on first use: `: Nat → Type` (index vs. parameter), `{...}` implicit and `[...]` typeclass args, what separates inputs from output (`:` / `→` / `:=` / `=>`), `by` tactic mode and `have :=`, and `match` shadowing (`| d + 1 =>` where `new d + 1 = old d`). Use `"Recall that..."` for brief reminders of earlier syntax.
+
+### Lean code, comments & links
+- **Uniform code style (repo and blog):** Use `def name (args...) : Ret := ...` (with `match ... with` for branching) everywhere instead of mixing `def f : A → B → C | ...` and `def g (a : A) : C := ...`. Target a **~105-char** line limit (blog desktop code box fits ~110 chars). Wrap sibling constructors consistently before `: ReturnType`, keep naming prefixes consistent (`MerkleHashInput`, `PerfectMerkleTree`, `MerklePath`) and avoid clashing with abstract type parameters in `Spec.lean`.
+- **Per-line algorithm comments** in blog code blocks, in exact argument order:
+  - `-- Input (section): <desc> (<type>)` (explicit section `variable`, never call it "implicit"!)
+  - `-- Input (implicit): <desc> {<name> : <type>}` (no outer parens)
+  - `-- Input (typeclass): <desc> [<Constraint>]` (no outer parens)
+  - `-- Input: <desc> (<type>)`
+  - blank `--` separator line, then `-- Output: <desc> (<type>)`
+  - Also comment `section` `variable` declarations and non-obvious `if`/`else` or `match` branches inline.
+- **Links & terminology:** Make every `.lean` file mention a clickable GitHub URL via Markdown reference links (`[`Spec.lean`][Spec.lean]`, with `[Spec.lean]: https://...` at the bottom). Anchor key in-post declarations (`{: #scheme-structure}`) and link back-references using the post's exact names (never invent unintroduced qualified names like `Spec.Scheme`). Never overload `"proof"` (distinguish **Lean proof**, **VC opening**, **Merkle path** and **security reduction**).
 
 ## Citing, adding and searching for papers
 
-All papers that can be cited are in `_includes/refs.md`.
+All citable papers live in `_includes/refs.md`.
 
-You can search for papers using the locally-installed `ck` tool (source code available in `../ck` when in doubt):
-```
-ck s <author-or-title-or-anything-in-the-bibtex-file>
-```
-**Important:** `ck s` searches a single keyword/term at a time. Do NOT combine multiple search terms (e.g., do `ck s "Bulletproofs"` or `ck s "Bunz"` separately, NOT `ck s "Bulletproofs Bunz"`).
+- **Search:** `ck s <single-keyword>` (single term only — do **not** combine terms like `ck s "Bulletproofs Bunz"`). Inspect the paper repo location via `cat "`ck config`"`.
+- **Add:** `ck add <eprint-url> --tag <tag>` (choose `<tag>` from `ck tags`), then run `./update-refs.sh` from the blog root to sync `_includes/refs.md`.
+- **Cite in Markdown:** If a citation key contains `+` (e.g., `GLS+21e`), replace `+` with `plus` (`[^GLSplus21e]`) since Kramdown disallows `+` in footnote IDs. To defer a citation, use `[^citation-needed]` or `[^citation-needed: note]` (see `_plugins/citation_needed.rb`).
 
-You can see where the paper repository is locally by parsing the `ck` config file:
-```
-cat "`ck config`"
-```
+## Terminology & notation
 
-You can add new papers to the bibliography via their ePrint URL:
-```
-ck add <eprint-url> --tag <tag>
-```
-Choose the `--tag` from the existing tag hierarchy (see `ck tags`). For example, for a multilinear PCS paper use `--tag polycommit/multivariate/multilinear`. After adding papers, run `./update-refs.sh` in the blog's root directory to sync `_includes/refs.md`.
-
-## Terminology
-
-A blog post's use of terminology should be immaculate.
-Every blog post has a certain audience in mind, with a minimum background.
-But past that minimum background, every term should either be defined in the preliminaries or hyperlinked externally (perhaps another local blogpost).
-
-When first using an undefined term, you should **bold** it, to indicate that you are defining it "inline" as you are using it (e.g., see the `/ibe` post).
-You will sometimes hyperlink instead of bolding. That's okay too.
-In the preliminaries, newly-introduced terms should also be hyperlinked / bolded.
-
-## Notation subsections
-
-Put a `## Notation` section (or `### Notation` under `## Preliminaries`) near the top of technical posts, right after assumed background:
-
-- **Format:** Compact ` - ` bullet list (one symbol or tightly related pair per bullet, with `    + ` sub-bullets for clarifications or caveats).
-- **Highlighting:** Wrap every newly-introduced symbol or algorithm name in `\term{...}` (defined globally in `mathjax.html`) and define shorthand notation with `\bydef`.
-- **Standard conventions:** State recurring conventions explicitly up front when used:
-  - Index sets: `[n] \bydef \\{1, \ldots, n\\}` (1-based) or `[n) \bydef \\{0, 1, \ldots, n - 1\\}` (0-based).
-  - Group notation: explicitly state whether $\Gr$ uses additive ($a \cdot G$, $P_1 + P_2$, identity $\mathcal{O}$) or multiplicative ($g^a$, $g_1 \cdot g_2$) notation, plus group/field order $p$ and security parameter $\lambda$.
-  - Algorithm signatures: write `$\term{\mathsf{Scheme.Algo}}(\text{inputs}) \rightarrow \text{outputs}$` (putting explicit randomness after `;`, e.g., `(\pk, m; r)`), and use `\gets`, `\randget`, `\parse`, `\equals` and `**assert**` in algorithm steps.
-- **Flag notation shifts:** If a post deviates from another post or paper (e.g., 0-based vs. 1-based indexing, additive vs. multiplicative notation, or renaming a variable), call it out explicitly in a short parenthetical or sub-bullet.
-- **Scope:** Keep `## Notation` to symbols that recur throughout the post; introduce local symbols inline (with `\term{...}`) when they first appear.
+- **Terminology:** Past the post's assumed background, every new term must be defined in the preliminaries, hyperlinked, or **bolded** on first inline use.
+- **Notation subsections:** Put `## Notation` (or `### Notation` under `## Preliminaries`) near the top as a compact ` - ` bullet list (`    + ` for caveats), wrapping each new symbol/algorithm in `\term{...}` and defining shorthands with `\bydef`.
+  - State recurring conventions up front: 0-based `[n) \bydef \\{0, \ldots, n - 1\\}` vs. 1-based `[n] \bydef \\{1, \ldots, n\\}`, additive vs. multiplicative group notation (plus order $p$ and security parameter $\lambda$), and algorithm signatures `$\term{\mathsf{Scheme.Algo}}(\text{inputs}) \rightarrow \text{outputs}$` (explicit randomness after `;`; steps use `\gets`, `\randget`, `\parse`, `\equals`, `**assert**`).
+  - Explicitly flag notation shifts from other posts/papers, and keep `## Notation` to recurring symbols (introduce local symbols inline with `\term{...}`).
 
 ## Writing math
 
-When writing math derivations in blog posts, each new equation/line should introduce only **one small change** from the previous line. Do not skip steps or combine multiple operations into a single line.
+- Each line in a derivation should make only **one small change** from the previous line (never skip or combine steps).
+- Specify logarithm bases explicitly (e.g., `\log\_2 n`, not bare `\log n`).
 
 ## Anchors and links
 
-To create an anchor at a specific point in the text, write:
-```
-{: #anchor-name}
-```
-right after the element you want to anchor (a paragraph, heading, etc.). Then link to it with `[link text](#anchor-name)`.
+Put `{: #anchor-name}` right after a paragraph or heading to create an anchor, and link to it with `[link text](#anchor-name)`.
+Never link to an unpublished draft post (uncommented `published: false` in frontmatter).
 
-Never link to an unpublished draft post (i.e., one with uncommented `published: false` in its frontmatter); check frontmatter before adding internal links.
+## LaTeX in Markdown & macros
 
-## LaTeX in Markdown
-
-This blog uses **Kramdown + MathJax**, and Kramdown runs *before* MathJax.
-Unescaped Markdown syntax inside `$ ... $` or `\begin{align}...\end{align}` will be mangled into HTML (e.g., `<em>...</em>`), silently breaking MathJax for the rest of the paragraph.
-
-Follow these escaping rules strictly:
-- **Underscores (`_`):** Kramdown pairs **any two unescaped `_` characters in the same paragraph** into `<em>...</em>` -- **even across separate `$ ... $` expressions!**
-  - **Preferred fix:** Put subscripted notation in a `\def` macro inside the post's hidden `<div style="display: none;">$ ... $</div> <!-- $ -->` block (Kramdown ignores raw HTML `<div>` contents), so no `_` appears in Markdown text at all.
-  - **Otherwise:** Escape every underscore inside Markdown math as `\_` (e.g., `$\mathsf{Comp}\_{\Adv}$`, `$(G\_{i,j})\_{i\in[m],j\in[n]}$`).
-- **Pipes (`|`):** Always use `\sizeof{expr}` instead of `|expr|` for set/collection sizes (`|` conflicts with Markdown table syntax). The `\sizeof` macro is defined globally in `_includes/markdown-enhancements/mathjax.html` and renders as `‖expr‖`.
-- **Set braces & asterisks:** Escape literal braces inside Markdown math as `\\{` and `\\}` (e.g., `$\\{0,1\\}$`), and escape `*` as `\*` when multiple appear in a paragraph (e.g., `$\Z\_n^\*$`, `\begin{align\*}`).
-- **Display equations & line breaks:** Prefer `\begin{align}...\end{align}` for display equations, and use **five backslashes `\\\\\`** for line breaks inside `align` (not `\\`).
-- **No mixed Unicode math:** Do not write raw Unicode math symbols like `→`, `≤`, `ε`, `ℬ(𝒜)` in prose or math; use LaTeX (`\to` / `\Rightarrow`, `\le`, `\varepsilon`, `\Badv(\Adv)`).
-- **Verify rendered output:** When Jekyll is running and updating `_site/`, inspect `_site/<permalink>.html` after edits to confirm there are no stray `$` signs or `<em>` tags inside math expressions.
-
-## LaTeX macros
-
-When writing blog posts, do **not** redefine LaTeX macros that are already defined globally in `_includes/markdown-enhancements/mathjax.html` (in the `window.MathJax.tex.macros` object) or in shared `_includes/*.md` files (`defs-pairings.md`, `defs-zkp.md`, `defs-time-complexities.md`, `fiat-shamir.md`, `mle.md`).
-Globally-available macros include: `\Adv`, `\Badv`, `\bydef`, `\randget`, `\parse`, `\equals`, `\goddamnequals`, `\concat`, `\sizeof{}`, `\term{}`, `\emph{}`, `\pk`, `\sk`, `\vk`, `\ck`, `\aux`, `\negl`, `\poly`, `\F`, `\Fp`, `\Fq`, `\Fr`, `\Gr`, `\Z`, `\Zp`, `\Zq`, `\N`, `\xor`, `\vect{}`, `\mat{}`, and color/box helpers.
-Check `_includes/markdown-enhancements/mathjax.html` before adding per-page macros.
-Define per-page macros using `\def` (not `\newcommand`) inside the standard hidden block right after `<!--more-->`:
-```html
-<!-- Here you can define LaTeX macros -->
-<div style="display: none;">$
-\def\myMacro{\mathsf{MyMacro}}
-$</div> <!-- $ -->
-```
-
-## Citing papers
-
-When citing papers whose citation key contains `+` (e.g., `GLS+21e`), replace `+` with `plus` in the footnote reference (e.g., `[^GLSplus21e]`). This is because Jekyll/kramdown does not support `+` in footnote IDs.
-
-To defer a citation, Wikipedia-style, put `[^citation-needed]` (or `[^citation-needed: note on what to cite]`) after the sentence; see `_plugins/citation_needed.rb`.
+Kramdown runs *before* MathJax, so unescaped Markdown inside `$ ... $` or `\begin{align}...\end{align}` gets mangled into HTML (e.g., `<em>`) and silently breaks MathJax:
+- **Underscores (`_`):** Kramdown pairs any two unescaped `_` in the same paragraph into `<em>...</em>` — even across separate `$ ... $` blocks! Prefer putting subscripted notation in a `\def` macro inside the hidden `<div style="display: none;">$ ... $</div> <!-- $ -->` block right after `<!--more-->`; otherwise escape every underscore in Markdown math as `\_`.
+- **Pipes, braces & asterisks:** Use `\sizeof{expr}` instead of `|expr|` (renders `‖expr‖`), escape set braces as `\\{` / `\\}`, and escape `*` as `\*` when multiple appear in one paragraph (`\begin{align\*}`).
+- **Display equations & Unicode:** Prefer `\begin{align}...\end{align}` with **five backslashes `\\\\\`** for line breaks (not `\\`). Never mix raw Unicode math (`→`, `≤`, `ε`) in prose/math; use LaTeX.
+- **Macros:** Define recurring per-page notation via `\def` (not `\newcommand`) in the hidden `<div>` block, and do **not** redefine globals in `_includes/markdown-enhancements/mathjax.html` (`\Adv`, `\Badv`, `\bydef`, `\randget`, `\parse`, `\equals`, `\goddamnequals`, `\concat`, `\sizeof{}`, `\term{}`, `\emph{}`, `\pk`, `\sk`, `\vk`, `\ck`, `\aux`, `\negl`, `\poly`, `\F`, `\Fp`, `\Fq`, `\Fr`, `\Gr`, `\Z`, `\Zp`, `\Zq`, `\N`, `\xor`, `\vect{}`, `\mat{}`) or shared `_includes/*.md` files.
+- **Verify rendered output:** When Jekyll is updating `_site/`, inspect `_site/<permalink>.html` after edits to confirm zero stray `$` or `<em>` tags inside math.
 
 ## Scrolling, anchors and TOC
 
