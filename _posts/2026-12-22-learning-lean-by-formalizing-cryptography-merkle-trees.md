@@ -147,9 +147,9 @@ What you _do_ often want to audit is the **specification** (e.g., did we write d
 
 So we split our [Merkle VC example](https://github.com/alinush/lean-by-crypto-example/tree/main/1-merkle-trees/1-merkle-tree) into four files:
 
-1. [`Spec.lean`][Spec.lean]: defines a VC and what it means for _any_ hash-based VC to be correct and strongly position-binding (no Merkle tree details, no Lean proofs).
+1. [`Spec.lean`][Spec.lean]: defines a VC and what it means for _any_ hash-based VC to be correct and binding (no Merkle tree details, no Lean proofs).
 2. [`Construction.lean`][Construction.lean]: implements the Merkle tree VC algorithms (`commit`, `prove`, `verify`) as executable Lean code (no Lean proofs).
-3. [`Proofs.lean`][Proofs.lean]: proves that our Merkle construction from [`Construction.lean`][Construction.lean] satisfies [`Spec.lean`][Spec.lean], along with weak position binding and commitment binding as generic corollaries.
+3. [`Proofs.lean`][Proofs.lean]: proves that our Merkle construction from [`Construction.lean`][Construction.lean] satisfies [`Spec.lean`][Spec.lean], along with commitment binding as a generic corollary.
 4. [`Audit.lean`][Audit.lean]: pins the exact theorem statement (including the supported vector lengths $n$ and concrete commitment/opening types), checks via `#print axioms` that no `sorry` or custom axioms were used and runs a sanity check on a toy hash.
 
 Ideally, in a properly-formalized code base, reading [`Spec.lean`][Spec.lean] and [`Audit.lean`][Audit.lean] suffices to trust _what_ was proved and under which axioms, while reading [`Construction.lean`][Construction.lean] and [`Proofs.lean`][Proofs.lean] would be optional.
@@ -159,7 +159,7 @@ In this simplified pedagogical example, however, an auditor would still need to 
 
 ## Spec: modeling vector commitments
 
-[`Spec.lean`][Spec.lean] defines three Lean structures.
+[`Spec.lean`][Spec.lean] defines four Lean structures.
 First, the Lean formalization of the three VC algorithms from [before](#vector-commitments-vcs).
 {: #scheme-structure}
 
@@ -212,7 +212,8 @@ Why define `Collision` as a `structure` (in `Type`) instead of an existential `�
 In Lean, `Prop` proofs are computationally erased, whereas a `Type` holds real data you can compute and inspect.
 Putting `Collision H` in `Type` forces our security reduction to **constructively output** the colliding pair `(x, y)` (which we'll actually execute on a toy hash in [`Audit.lean`][Audit.lean]).
 
-Finally, we define `CorrectAndSecure`, which specifies both correctness and strong position binding:
+Next, we define `CorrectAndSecure`, which specifies both correctness and strong position binding:
+{: #correct-and-secure}
 
 ```lean
 structure CorrectAndSecure {α : Type} {n : Nat}
@@ -249,7 +250,30 @@ Normally, strong position binding says no polynomial-time adversary $\Adv$ outpu
 To avoid pulling in probability theory and runtime models on day one, we formalize the **constructive reduction** directly: `position_binding` is a **collision extractor** taking _any_ commitment `c` (not necessarily from `S.commit`), position `j`, distinct values `x₁ ≠ x₂` and two accepting VC openings `π₁, π₂`, and returning a `Collision H`.
 In other words, any strong position binding forgery directly gives a hash collision, with no probability needed.
 
-We omit **commitment binding** (and weak position binding) from `CorrectAndSecure`, since both follow generically from `correctness` and `position_binding` for _any_ VC `S` (we'll prove this in [`Proofs.lean`][Proofs.lean]).
+We omit **commitment binding** from `CorrectAndSecure`, since it follows generically from `correctness` and `position_binding` for _any_ VC `S` (we'll prove this in [`Proofs.lean`][Proofs.lean]).
+Still, we define it as a separate structure in [`Spec.lean`][Spec.lean] so its formal definition lives in the trusted spec:
+{: #commitment-binding}
+
+```lean
+structure CommitmentBinding {α : Type} {n : Nat}
+    {Commitment AuthData Opening HashInput Digest : Type}
+    (H : HashInput → Digest)
+    (S : Scheme α n Commitment AuthData Opening) where
+  commitment_binding :
+    ∀ (v₁ v₂ : Vector α n),
+      v₁ ≠ v₂ →
+      let (c₁, _) := S.commit v₁
+      let (c₂, _) := S.commit v₂
+      c₁ = c₂ →
+      Collision H
+```
+
+<details class="violet" markdown="1">
+<summary>Lean syntax details (click to expand 👇)</summary>
+
+In `let (c₁, _) := S.commit v₁`, the underscore `_` discards the unused `AuthData` component of the returned pair.
+
+</details>
 
 ### Small limitations
 
@@ -287,7 +311,7 @@ This opens two loopholes that let completely broken VCs pass `CorrectAndSecure`:
 So what protects our Merkle tree Lean proof from these two loopholes?
  - [`Audit.lean`][Audit.lean] proves security generically for _all_ types and hash functions $H$, blocking fixed-hash brute-force cheats (`verify := true`).
  - [`Audit.lean`][Audit.lean] pins the concrete `Opening` type to our Merkle path type (pure sibling digests, no proof-carrying backdoors) and executes our collision extractor on a toy hash, blocking non-computable `Classical.choice` reductions.
- - What [`Audit.lean`][Audit.lean] **cannot** check mechanically is runtime: to be sure our collision extractor actually runs in $O(d) = O(\log\_2 n)$ time rather than exponential time, an auditor still has to inspect it in [`Proofs.lean`][Proofs.lean] by eye.
+ - What [`Audit.lean`][Audit.lean] **cannot** check mechanically is runtime: to be sure our collision extractor actually runs in polynomial time (in the forged Merkle path size) rather than exponential time, an auditor still has to inspect it in [`Proofs.lean`][Proofs.lean] by eye.
 
 ## Construction: Merkle tree VC
 
