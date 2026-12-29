@@ -4,7 +4,7 @@ tags: Lean
 title: Formal verification in Lean
 #date: 2020-11-05 20:45:59
 #published: true
-permalink: lean 
+permalink: formal-verification-in-lean
 #sidebar:
 #    nav: cryptomat
 #article_header:

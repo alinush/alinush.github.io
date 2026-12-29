@@ -19,7 +19,7 @@ permalink: lean-merkle
 ---
 
 {: .info title="tl;dr:"}
-Part 1 of learning [Lean 4](/lean) by formalizing cryptosystems: modeling [vector commitments (VCs)](/vc) and proving [Merkle trees](/merkle) correct and binding (under a simplified spec).
+Part 1 of learning [Lean 4](/formal-verification-in-lean) by formalizing cryptosystems: modeling [vector commitments (VCs)](/vc) and proving [Merkle trees](/merkle) correct and binding (under a simplified spec).
 
 <!--more-->
 
@@ -33,10 +33,10 @@ Part 1 of learning [Lean 4](/lean) by formalizing cryptosystems: modeling [vecto
 \def\bin{\{0,1\}}
 $</div> <!-- $ -->
 
-This is the first post in a series that aims to teach [Lean 4](/lean) by formalizing cryptosystems completely: both correctness and security.
+This is the first post in a series that aims to teach [Lean 4](/formal-verification-in-lean) by formalizing cryptosystems completely: both correctness and security.
 
 In this first post, we model [vector commitments (VCs)](/vc), instantiate them with [Merkle trees](/merkle) and prove our construction satisfies the spec.
-Merkle trees let us do this with no probability theory and no [Mathlib](https://mathlib.org/), and all the Lean code lives in [alinush/lean-by-crypto-example](https://github.com/alinush/lean-by-crypto-example).
+Merkle trees let us do this with no probability theory and no [Mathlib](https://mathlib.org/), and all the Lean code lives in [alinush/leaning-through-crypto](https://github.com/alinush/leaning-through-crypto).
 
 One important caveat up front: our Lean VC spec in this post is **for teaching purposes only** and has [severe limitations](#big-limitation).
 In particular, it omits succinctness, algorithm efficiency and runtime bounds on the security reduction (so without inspecting the construction and proofs, even a completely broken VC could satisfy the spec).
@@ -44,7 +44,7 @@ Our goal here is simply to walk through a complete end-to-end Lean 4 formalizati
 
 ## Preliminaries
 
-We assume familiarity with [types in Lean](/lean-types) (`inductive` and `structure` types), although you don't need Mathlib nor any prior theorem-proving background.
+We assume familiarity with [Learning to Lean](/lean) (`inductive`, `structure`, `def` and `theorem`), although you don't need Mathlib nor any prior theorem-proving background.
 On the crypto side, we assume you've seen [Merkle trees](/merkle) and [collision-resistant hash functions](https://en.wikipedia.org/wiki/Collision_resistance) before, though we'll recap them.
 
 ### Notation
@@ -145,7 +145,7 @@ In many cases, you **do not** want to read the proofs nor the implementation to 
 
 What you _do_ often want to audit is the **specification** (e.g., did we write down the right security definition, with no sneaky assumptions or typos?) and the **audit file** (e.g., did we actually prove our construction satisfies that spec for the right parameters and under only standard axioms?).
 
-So we split our [Merkle VC example](https://github.com/alinush/lean-by-crypto-example/tree/main/1-merkle-trees/1-merkle-tree) into four files:
+So we split our [Merkle VC example](https://github.com/alinush/leaning-through-crypto/tree/main/1-merkle-trees/1-merkle-tree) into four files:
 
 1. [`Spec.lean`][Spec.lean]: defines a VC and what it means for _any_ hash-based VC to be correct and binding (no Merkle tree details, no Lean proofs).
 2. [`Construction.lean`][Construction.lean]: implements the Merkle tree VC algorithms (`commit`, `prove`, `verify`) as executable Lean code (no Lean proofs).
@@ -181,7 +181,7 @@ The return type is the rightmost type: e.g., `Commitment × AuthData`, `Opening`
 
 Two built-in Lean types also show up (note that Lean applies type arguments with spaces, e.g., `Vector α n` instead of `Vector<α, n>`):
  - `Vector α n` is a length-$n$ vector of elements of type `α` (the length $n$ is part of the type).
- - `Fin n` is a natural number strictly less than $n$ (i.e., an index $j \in [n)$; see [types in Lean](/lean-types#structure-types)), ruling out out-of-bounds indices at compile time.
+ - `Fin n` is a natural number strictly less than $n$ (i.e., an index $j \in [n)$; see [Learning to Lean](/lean#fin)), ruling out out-of-bounds indices at compile time.
 
 </details>
 
@@ -192,6 +192,7 @@ Namely, [`Spec.lean`][Spec.lean] does **not** quantify _"for all vector sizes $n
 Instead, [`Audit.lean`][Audit.lean] quantifies over _which_ sizes $n$ a construction actually supports: e.g., our Lean proof for Merkle trees covers every depth $d \in \N$ (so $n = 2^d$, saying nothing about $n = 3$ or $n = 5$), while the [appendix](#appendix-generalize-to-any-size-n-merkle-trees) will cover every $n \ge 1$ against this same [`Spec.lean`][Spec.lean].
 
 Next, we define what a collision for a hash function `H : HashInput → Digest` is:
+{: #collision-structure}
 
 ```lean
 structure Collision {HashInput Digest : Type} (H : HashInput → Digest) where
@@ -247,7 +248,7 @@ The `correctness` field matches our definition [above](#vector-commitments-vcs):
 
 The `position_binding` field departs from the textbook probabilistic definition.
 Normally, strong position binding says no polynomial-time adversary $\Adv$ outputs a valid forgery $(c, j, x\_1, x\_2, \pi\_1, \pi\_2)$ except with negligible probability $\negl(\lambda)$ in the security parameter $\lambda$.
-To avoid pulling in probability theory and runtime models on day one, we formalize the **constructive reduction** directly: `position_binding` is a **collision extractor** taking _any_ commitment `c` (not necessarily from `S.commit`), position `j`, distinct values `x₁ ≠ x₂` and two accepting VC openings `π₁, π₂`, and returning a `Collision H`.
+To avoid pulling in probability theory and runtime models on day one, we formalize the **constructive reduction** directly: `position_binding` is a **collision extractor** taking _any_ commitment `c` (not necessarily from `S.commit`), position `j`, distinct values `x₁ ≠ x₂` and two accepting VC openings `π₁, π₂`, and returning a [`Collision H`](#collision-structure).
 In other words, any strong position binding forgery directly gives a hash collision, with no probability needed.
 
 We omit **commitment binding** from `CorrectAndSecure`, since it follows generically from `correctness` and `position_binding` for _any_ VC `S` (we'll prove this in [`Proofs.lean`][Proofs.lean]).
@@ -278,10 +279,10 @@ In `let (c₁, _) := S.commit v₁`, the underscore `_` discards the unused `Aut
 ### Small limitations
 
 There are three small, deliberate limitations in [`Spec.lean`][Spec.lean]:
- - **Hash-specific binding (`Collision H`):** Hardcoding `Collision H` ties [`Spec.lean`][Spec.lean] to hash-based VCs (so you couldn't plug in a [KZG-based VC](/kzg) whose binding reduces to a pairing assumption).
+ - **Hash-specific binding ([`Collision H`](#collision-structure)):** Hardcoding `Collision H` ties [`Spec.lean`][Spec.lean] to hash-based VCs (so you couldn't plug in a [KZG-based VC](/kzg) whose binding reduces to a pairing assumption).
    We keep it hardcoded here for its instructional value, since it keeps Part 1 simple and concrete.
-   An assumption-agnostic VC spec would either parameterize `CorrectAndSecure` over an abstract `HardProblem : Type` (which [`Audit.lean`][Audit.lean] would then have to check so nobody cheats with `HardProblem := Unit`) or use game-based advantage bounds (hopefully, we'll blog on this later).
- - **No succinctness:** Because `Commitment` and `Opening` are opaque `Type`'s with no bit-lengths or asymptotics, a trivial non-succinct "VC" that sets `c := v` would still satisfy `CorrectAndSecure`.
+   An assumption-agnostic VC spec would either parameterize [`CorrectAndSecure`](#correct-and-secure) over an abstract `HardProblem : Type` (which [`Audit.lean`][Audit.lean] would then have to check so nobody cheats with `HardProblem := Unit`) or use game-based advantage bounds (hopefully, we'll blog on this later).
+ - **No succinctness:** Because `Commitment` and `Opening` are opaque `Type`'s with no bit-lengths or asymptotics, a trivial non-succinct "VC" that sets `c := v` would still satisfy [`CorrectAndSecure`](#correct-and-secure).
    Instead, we inspect the concrete types in [`Audit.lean`][Audit.lean] and [`Construction.lean`][Construction.lean] to see that commitments are a single `Digest` and Merkle paths are $d = \log\_2 n$ digests.
  - **No algorithm efficiency bounds:** Lean functions have no built-in runtime cost model, so [`Spec.lean`][Spec.lean] does not enforce $O(n)$ commitment time or $O(\log\_2 n)$ proving/verification time in [`Construction.lean`][Construction.lean].
    Instead, we inspect [`Construction.lean`][Construction.lean] to verify those directly.
@@ -317,8 +318,8 @@ So what protects our Merkle tree Lean proof from these two loopholes?
 
 [`Construction.lean`][Construction.lean] implements our perfect-binary-tree Merkle VC in two parts:
 
-1. The `MerkleHashInput`, `PerfectMerkleTree` and `MerklePath` data types.
-2. The `commit`, `prove` and `verify` algorithms that instantiate [the `Scheme` structure](#scheme-structure) from [`Spec.lean`][Spec.lean].
+1. The [`MerkleHashInput`](#data-type-merklehashinput), [`PerfectMerkleTree`](#data-type-perfectmerkletree) and [`MerklePath`](#data-type-merklepath) data types.
+2. The [`commit`](#algorithm-commit), [`prove`](#algorithm-prove) and [`verify`](#algorithm-verify) algorithms that instantiate [the `Scheme` structure](#scheme-structure) from [`Spec.lean`][Spec.lean].
 
 ### Data type: `MerkleHashInput`
 
@@ -376,6 +377,7 @@ In `node`, `{d : Nat}` binds `d` implicitly: Lean infers `d` from `left` and `ri
 </details>
 
 We also define a helper `PerfectMerkleTree.digest` that takes a `PerfectMerkleTree α Digest d` (of any depth `d`) and returns its cached root `Digest`:
+{: #perfectmerkletree-digest}
 
 ```lean
 def PerfectMerkleTree.digest {α Digest : Type} {d : Nat} (t : PerfectMerkleTree α Digest d) : Digest :=
@@ -411,12 +413,13 @@ deriving DecidableEq, Repr
 
 A `MerklePath Digest d` stores **exactly** $d$ sibling digests listed top-down from root to leaf, with no left/right direction bits (matching our [Merkle path format](#merkle-trees-as-vcs)).
 
-This is identical to `List Digest` from [types in Lean](/lean-types#inductive-types), except indexed by its length `d : Nat`, which makes wrong-length Merkle paths a compile-time type error.
+This is identical to [`List Digest`](/lean#list) from [Learning to Lean](/lean#inductive-types), except indexed by its length `d : Nat`, which makes wrong-length Merkle paths a compile-time type error.
 
 
 ### Algorithm: `commit`
 
 First, we need some helper functions:
+{: #vector-helpers}
  - `leftHalf` and `rightHalf`, to split a length-$2^{d+1}$ vector into its two length-$2^d$ halves.
  - `rightSubIndex`, to shift a right-half index $j \in [2^d, 2^{d+1})$ down to $j - 2^d \in [2^d)$.
 
@@ -447,6 +450,7 @@ Here `have := Nat.pow_succ 2 d` puts the identity $2^{d+1} = 2^d \cdot 2$ into c
 </details>
 
 Next, we open a `section Algorithms` block with shared parameters and implement `buildTree` and `commit`:
+{: #buildtree-commit}
 
 ```lean
 section Algorithms
@@ -504,7 +508,7 @@ But copying slices via `leftHalf`/`rightHalf` incurs $T(n) = 2T(n/2) + O(n) = O(
 
 ### Algorithm: `prove`
 
-The `prove` algorithm walks down the `PerfectMerkleTree` to index `j`:
+The `prove` algorithm walks down the [`PerfectMerkleTree`](#data-type-perfectmerkletree) to index `j`:
 
 ```lean
 -- Input (implicit): tree depth {d : Nat}
@@ -528,7 +532,7 @@ def prove {d : Nat} (t : PerfectMerkleTree α Digest d) (j : Fin (2 ^ d)) : Merk
 <summary>Lean syntax details (click to expand 👇)</summary>
 
 `if h : j.val < 2 ^ d then ... else ...` is a **dependent `if`**: adding `h :` binds a proof `h : j.val < 2 ^ d` in the `then` branch and `h : ¬ j.val < 2 ^ d` in the `else` branch.
-That proof lets us construct the left sub-index `⟨j.val, h⟩ : Fin (2 ^ d)` directly and pass `h` to `rightSubIndex j h` on the right.
+That proof lets us construct the left sub-index `⟨j.val, h⟩ : Fin (2 ^ d)` directly and pass `h` to [`rightSubIndex j h`](#vector-helpers) on the right.
 
 Also, because `prove`'s body never uses `H`, Lean does **not** add `H` as a parameter even though `variable (H ...)` is in scope (which is why our `-- Input` comments above omit `H`, and why callers don't pass `H` to `prove`).
 
@@ -540,6 +544,7 @@ Because every digest is already cached in `PerfectMerkleTree`, `prove` makes **z
 ### Algorithm: `verify`
 
 We implement `verify` via a helper `recomputeRoot` that recomputes the candidate root digest:
+{: #recomputeroot-verify}
 
 ```lean
 -- Input (section): hash function H (MerkleHashInput α Digest → Digest)
@@ -583,7 +588,7 @@ Square brackets `[DecidableEq Digest]` declare a **typeclass constraint** (like 
 
 </details>
 
-Like `prove`, `recomputeRoot` recurses on `d` and branches on `j.val < 2 ^ d`: at `d = 0` it hashes the leaf `H (.leaf x)`, and at `d + 1` it recursively recomputes the child digest (left if $j < 2^d$, right if $j \ge 2^d$) and hashes it with the sibling `sib`.
+Like [`prove`](#algorithm-prove), `recomputeRoot` recurses on `d` and branches on `j.val < 2 ^ d`: at `d = 0` it hashes the leaf `H (.leaf x)`, and at `d + 1` it recursively recomputes the child digest (left if $j < 2^d$, right if $j \ge 2^d$) and hashes it with the sibling `sib`.
 By inspection, `verify` performs $d + 1 = O(\log\_2 n)$ hash calls (one leaf hash plus $d$ internal node hashes).
 
 Why split `verify` into `recomputeRoot` plus `decide (... = c)` instead of returning `Bool` directly inside the recursion?
@@ -612,12 +617,12 @@ end Algorithms
 <summary>Lean syntax details (click to expand 👇)</summary>
 
 `def ... : Scheme ... where` constructs a `structure` value by filling in each field by name.
-Here `commit H d` and `verify H` use **partial application** (currying again!): fixing `H` (and `d` for `commit`) leaves functions whose types match `Scheme`'s fields.
+Here [`commit H d`](#buildtree-commit) and [`verify H`](#recomputeroot-verify) use **partial application** (currying again!): fixing `H` (and `d` for `commit`) leaves functions whose types match [`Scheme`](#scheme-structure)'s fields.
 
 </details>
 
-Here `merkleVC` sets `n := 2 ^ d`, `Commitment := Digest`, `AuthData := PerfectMerkleTree α Digest d` and `Opening := MerklePath Digest d`.
-Every function signature matches `Scheme` at compile time, and an auditor inspecting this file can check the succinct types and $O(\log\_2 n)$ proving/verification time that [`Spec.lean`][Spec.lean] omits.
+Here `merkleVC` sets `n := 2 ^ d`, `Commitment := Digest`, `AuthData` to [`PerfectMerkleTree α Digest d`](#data-type-perfectmerkletree) and `Opening` to [`MerklePath Digest d`](#data-type-merklepath).
+Every function signature matches [`Scheme`](#scheme-structure) at compile time, and an auditor inspecting this file can check the succinct types and $O(\log\_2 n)$ proving/verification time that [`Spec.lean`][Spec.lean] omits.
 
 ## Proofs: correctness and strong binding
 

@@ -53,7 +53,7 @@ Write in Alin's actual voice (a candid, opinionated working cryptographer's publ
   - `-- Input: <desc> (<type>)`
   - blank `--` separator line, then `-- Output: <desc> (<type>)`
   - Also comment `section` `variable` declarations and non-obvious `if`/`else` or `match` branches inline.
-- **Links & terminology:** Make every `.lean` file mention a clickable GitHub URL via Markdown reference links (`[`Spec.lean`][Spec.lean]`, with `[Spec.lean]: https://...` at the bottom). Anchor key in-post declarations (`{: #scheme-structure}`) and link back-references using the post's exact names (never invent unintroduced qualified names like `Spec.Scheme`). Never overload `"proof"` (distinguish **Lean proof**, **VC opening**, **Merkle path** and **security reduction**).
+- **Links & terminology:** Make every `.lean` file mention a clickable GitHub URL via Markdown reference links (`[`Spec.lean`][Spec.lean]`, with `[Spec.lean]: https://...` at the bottom), use the post's exact declaration names (never invent unintroduced qualified names like `Spec.Scheme`) and never overload `"proof"` (distinguish **Lean proof**, **VC opening**, **Merkle path** and **security reduction**).
 
 ## Citing, adding and searching for papers
 
@@ -65,7 +65,7 @@ All citable papers live in `_includes/refs.md`.
 
 ## Terminology & notation
 
-- **Terminology:** Past the post's assumed background, every new term must be defined in the preliminaries, hyperlinked, or **bolded** on first inline use.
+- **Terminology:** Minimize the # of new terms introduced, stick to **one** term per concept (no unnecessary synonyms like calling constructors "proof rules" or a `Prop` type a "predicate") and define every new term right at its first actual use (in preliminaries, hyperlinked or **bolded** inline — never undefined and never introduced 100 lines before it's used).
 - **Notation subsections:** Put `## Notation` (or `### Notation` under `## Preliminaries`) near the top as a compact ` - ` bullet list (`    + ` for caveats), wrapping each new symbol/algorithm in `\term{...}` and defining shorthands with `\bydef`.
   - State recurring conventions up front: 0-based `[n) \bydef \\{0, \ldots, n - 1\\}` vs. 1-based `[n] \bydef \\{1, \ldots, n\\}`, additive vs. multiplicative group notation (plus order $p$ and security parameter $\lambda$), and algorithm signatures `$\term{\mathsf{Scheme.Algo}}(\text{inputs}) \rightarrow \text{outputs}$` (explicit randomness after `;`; steps use `\gets`, `\randget`, `\parse`, `\equals`, `**assert**`).
   - Explicitly flag notation shifts from other posts/papers, and keep `## Notation` to recurring symbols (introduce local symbols inline with `\term{...}`).
@@ -77,8 +77,10 @@ All citable papers live in `_includes/refs.md`.
 
 ## Anchors and links
 
-Put `{: #anchor-name}` right after a paragraph or heading to create an anchor, and link to it with `[link text](#anchor-name)`.
-Never link to an unpublished draft post (uncommented `published: false` in frontmatter).
+- Put `{: #anchor-name}` directly on the defining heading (preferred when an example/type has its own heading, so links land cleanly on the heading and survive renames) or paragraph, and link with `[link text](#anchor-name)`.
+- **Link back to every defined item and concept:** In posts that define many types, structures, functions, theorems, symbols or key terms (like `index` or `<binder>`), anchor each at its first definition and make subsequent prose references clickable links (`[`Bool`](#bool)`, `[index](#vec)`). For cross-post references, link to the specific section/definition anchor (e.g., `/lean#fin`, `/lean#subtype`), not just the top of the page.
+- **No split code pills:** Wrap a single code expression in one unbroken link (`[`Fin (2 ^ d)`](#fin)`, `[`CorrectAndSecure.correctness`](#correct-and-secure)`), never adjacent glued pills (`[`Fin`](#fin) `(2 ^ d)`` or `[`CorrectAndSecure`](#correct-and-secure)`.correctness``).
+- Never link to an unpublished draft post (uncommented `published: false` in frontmatter).
 
 ## LaTeX in Markdown & macros
 
